@@ -7,7 +7,7 @@
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
-import { CELL, inBounds, neighbours } from './levels/common.js';
+import { CELL, distanceField, inBounds, neighbours } from './levels/common.js';
 import { LOOT_TIERS, rollTier } from './themes.js';
 
 export const ITEM_KINDS = {
@@ -54,10 +54,14 @@ export class LootField {
   /** Scatter loot over the level. The key is placed far from the spawn. */
   spawn(level, rng, count) {
     this.items = [];
+    // Only cells the player can actually walk to. A cell inside a pillar or a
+    // sealed block is filler geometry, not a room, and an item there can never
+    // be picked up (this was a real bug: 7% of items landed inside walls).
+    const dist = distanceField(level, level.spawn);
     const cells = [];
     for (let z = 1; z < level.H - 1; z++) {
       for (let x = 1; x < level.W - 1; x++) {
-        cells.push([x, z]);
+        if (dist[z * level.W + x] >= 0) cells.push([x, z]);
       }
     }
     if (!cells.length) return;
@@ -70,10 +74,11 @@ export class LootField {
       const kind = ITEM_KINDS[tier][(rng.next() * ITEM_KINDS[tier].length) | 0];
       this.items.push(this._makeItem(kind, tier, x, z));
     }
-    // the level key, deliberately far from the spawn
+    // the level key, deliberately far from the spawn — measured by walking
+    // distance, so it is never just around a wall the player cannot cross
     let best = cells[0], bestD = -1;
     for (const c of cells) {
-      const d = Math.hypot(c[0] - level.spawn.x, c[1] - level.spawn.z);
+      const d = dist[c[1] * level.W + c[0]];
       if (d > bestD) { bestD = d; best = c; }
     }
     this.items.push(this._makeItem(ITEM_KINDS.key[0], 'key', best[0], best[1]));

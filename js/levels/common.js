@@ -163,15 +163,126 @@ export function closeBorder(l) {
 }
 
 /**
- * The exit must always be reachable. If the generator left it walled off,
- * dig a corridor to it. Called at the end of every generator.
+ * Every connected group of open cells, biggest first.
+ * A cell with all four sides walled is solid filler (a pillar), not a room,
+ * so it is left out of the regions entirely.
+ */
+export function connectedRegions(l) {
+  const seen = new Uint8Array(l.W * l.H);
+  const regions = [];
+  for (let z = 0; z < l.H; z++) {
+    for (let x = 0; x < l.W; x++) {
+      const i = z * l.W + x;
+      if (seen[i]) continue;
+      seen[i] = 1;
+      const closed = wallAt(l, x, z, 'E') && wallAt(l, x, z, 'W')
+        && wallAt(l, x, z, 'S') && wallAt(l, x, z, 'N');
+      if (closed) continue;
+      const cells = [{ x, z }];
+      const queue = [{ x, z }];
+      while (queue.length) {
+        const c = queue.pop();
+        for (const [nx, nz] of neighbours(l, c.x, c.z)) {
+          const ni = nz * l.W + nx;
+          if (seen[ni]) continue;
+          seen[ni] = 1;
+          const cell = { x: nx, z: nz };
+          cells.push(cell);
+          queue.push(cell);
+        }
+      }
+      regions.push({ cells, size: cells.length });
+    }
+  }
+  regions.sort((a, b) => b.size - a.size);
+  return regions;
+}
+
+/**
+ * The exit must always be reachable, and the spawn must never be sealed into
+ * a small pocket. Called at the end of every generator.
+ *
+ * 1. If the spawn sits outside the biggest open region (a pillar ring or a
+ *    partition run closed it in), dig a corridor from the spawn to the
+ *    nearest cell of that region.
+ * 2. If the exit is still walled off, dig a corridor to it.
+ * 3. If the exit is the spawn cell itself, or less than MIN_EXIT_PATH cells
+ *    away, move it to the furthest reachable cell instead.
+ */
+export const MIN_EXIT_PATH = 8;
+
+/** Distance (ignoring walls) from every cell to the nearest cell in `cells`. */
+function openField(l, cells) {
+  const field = new Int32Array(l.W * l.H).fill(-1);
+  const queue = [];
+  for (const c of cells) { field[c.z * l.W + c.x] = 0; queue.push(c); }
+  for (let head = 0; head < queue.length; head++) {
+    const c = queue[head];
+    const d = field[c.z * l.W + c.x] + 1;
+    for (const [nx, nz] of [[c.x + 1, c.z], [c.x - 1, c.z], [c.x, c.z + 1], [c.x, c.z - 1]]) {
+      if (nx < 0 || nz < 0 || nx >= l.W || nz >= l.H) continue;
+      const ni = nz * l.W + nx;
+      if (field[ni] !== -1) continue;
+      field[ni] = d;
+      queue.push({ x: nx, z: nz });
+    }
+  }
+  return field;
+}
+
+/**
+ * Put the spawn in the biggest open region and join every room-sized region to
+ * it with a one-cell doorway. Dead rooms are what made the old levels feel
+ * broken: the key could sit in a sealed block, and 7% of loot landed inside a
+ * pillar.
+ */
+function linkOrphanRooms(l) {
+  const regions = connectedRegions(l);
+  if (!regions.length) return;
+  const spawnIn = (r) => r.cells.some((c) => c.x === l.spawn.x && c.z === l.spawn.z);
+  let main = regions.find(spawnIn);
+  if (!main) main = regions[0];
+  if (!spawnIn(main)) {
+    // the spawn is sealed in a pocket: dig out to the main floor first
+    const field = openField(l, main.cells);
+    let from = l.spawn, fromD = Infinity;
+    for (const c of main.cells) {
+      const d = Math.abs(c.x - l.spawn.x) + Math.abs(c.z - l.spawn.z);
+      if (d < fromD) { fromD = d; from = c; }
+    }
+    carveCorridor(l, l.spawn, from);
+    return; // the corridor changed the map; the next pass sees the new regions
+  }
+  const field = openField(l, main.cells);
+  for (const r of regions) {
+    if (r === main || r.size < 4) continue;
+    let from = r.cells[0], fromD = Infinity;
+    for (const c of r.cells) {
+      const d = field[c.z * l.W + c.x];
+      if (d >= 0 && d < fromD) { fromD = d; from = c; }
+    }
+    let to = main.cells[0], toD = Infinity;
+    for (const m of main.cells) {
+      const d = Math.abs(m.x - from.x) + Math.abs(m.z - from.z);
+      if (d < toD) { toD = d; to = m; }
+    }
+    carveCorridor(l, from, to);
+  }
+}
+
+/**
+ * Called at the end of every generator: the exit must always be reachable, at a
+ * real distance from the spawn, and the spawn must never be sealed in.
  */
 export function ensureSolvable(l) {
   closeBorder(l);
-  if (!bfs(l, l.spawn, l.exit)) {
-    carveCorridor(l, l.spawn, l.exit);
-    closeBorder(l);
-  }
+  // three passes is plenty: the first digs the spawn out, the second joins the
+  // rooms, the third catches anything the new doorways boxed in
+  for (let pass = 0; pass < 3; pass++) linkOrphanRooms(l);
+  if (!bfs(l, l.spawn, l.exit)) carveCorridor(l, l.spawn, l.exit);
+  const path = bfs(l, l.spawn, l.exit);
+  if (!path || path.length < MIN_EXIT_PATH) l.exit = farthestCell(l, l.spawn);
+  closeBorder(l);
   return l;
 }
 

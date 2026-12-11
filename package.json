@@ -1,0 +1,9 @@
+{
+  "name": "backrooms-yellow-corp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/solvability.mjs 200",
+    "serve": "python3 -m http.server 8124"
+  }
+}
