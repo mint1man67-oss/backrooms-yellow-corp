@@ -31,12 +31,63 @@ const FILES = {
   sting: ['sting_level_transition.ogg'],
 };
 
+// ------------------------------------------------------------------
+// توحيد شدة الصوت.
+// كل ملف اتقاس متوسط مستواه (mean dBFS)، و بنعدّله بمكبّر صوت ثابت عشان
+// كل الأصوات تطلع من نفس المستوى، و بعدها الـvolume اللي بيتنادى بيه
+// هو اللي بيحدد الصوت يبان قد إيه. من غير الجدول ده كانت خطوة الموكيت
+// أهدى من باب بـ٢٥ ديسيبل — يعني مش مسموعة أصلاً.
+// المتوسط المستهدف: -٢٤ ديسيبل للأصوات المنفردة، -٢٨ للخلفيات المتكررة.
+// ------------------------------------------------------------------
+const TARGET_SHOT = -24;
+const TARGET_LOOP = -28;
+const MEASURED = {
+  amb_hum_loop: -31.0, amb_roomtone_loop: -18.9, amb_drone_loop: -25.0,
+  heartbeat_loop: -27.9, entity_breath_loop: -32.3,
+  step_carpet_01: -43.6, step_carpet_02: -46.9, step_carpet_03: -41.3, step_carpet_04: -40.9,
+  step_concrete_01: -31.2, step_concrete_02: -30.4,
+  step_wet_01: -34.4, step_wet_02: -33.1,
+  entity_step_thud: -20.6, scare_scream: -22.5,
+  light_switch_off: -23.9, light_switch_on: -24.0,
+  ui_click: -23.0, pickup: -20.9,
+  door_open_creak: -15.9, door_close_thud: -19.0,
+  sting_level_transition: -24.8,
+};
+// أعلى قمة في كل ملف، عشان التصحيح ما يخليش أي صوت يقصّ (clipping)
+const PEAK = {
+  amb_hum_loop: -11.0, amb_roomtone_loop: -0.7, amb_drone_loop: -13.9,
+  heartbeat_loop: -10.1, entity_breath_loop: -17.2,
+  step_carpet_01: -22.9, step_carpet_02: -22.4, step_carpet_03: -22.8, step_carpet_04: -17.6,
+  step_concrete_01: -10.2, step_concrete_02: -9.4,
+  step_wet_01: -13.5, step_wet_02: -12.5,
+  entity_step_thud: 0.0, scare_scream: -7.7,
+  light_switch_off: 0.0, light_switch_on: 0.0,
+  ui_click: 0.0, pickup: 0.0,
+  door_open_creak: 0.0, door_close_thud: 0.0,
+  sting_level_transition: -12.2,
+};
+const LOOP_FILES = new Set(['amb_hum_loop', 'amb_roomtone_loop', 'amb_drone_loop', 'heartbeat_loop', 'entity_breath_loop']);
+const PEAK_CEILING = -1.0;   // مفيش صوت يعدي -١ ديسيبل، عشان ما يقصّش
+
+/** مكبّر الصوت اللي بيرجّع الملف لمستواه المستهدف. */
+function trimFor(file) {
+  const base = String(file).replace(/\.ogg$/, '');
+  const measured = MEASURED[base];
+  if (measured === undefined) return 1;
+  const target = LOOP_FILES.has(base) ? TARGET_LOOP : TARGET_SHOT;
+  let gainDb = target - measured;
+  const peak = PEAK[base];
+  if (peak !== undefined) gainDb = Math.min(gainDb, PEAK_CEILING - peak);
+  return Math.pow(10, gainDb / 20);
+}
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.ready = false;
     this.muted = false;
     this.buffers = {};       // الاسم -> AudioBuffer[]
+    this.fileOf = {};        // الاسم -> أسماء الملفات (عشان تصحيح الشدة)
     this.loops = {};         // الاسم -> { src, gain }
   }
 
@@ -69,11 +120,13 @@ export class AudioEngine {
     const names = Object.keys(FILES);
     await Promise.all(names.map(async (name) => {
       const list = [];
+      this.fileOf[name] = [];
       for (const file of FILES[name]) {
         try {
           const res = await fetch(BASE + file);
           const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
           list.push(buf);
+          this.fileOf[name].push(file);
         } catch (e) {
           // ملف ناقص مستحيل يوقّع اللعبة: الصوت ده يبقى ساكت بس
           console.warn('audio missing:', file);
@@ -92,7 +145,8 @@ export class AudioEngine {
       src.buffer = buf;
       src.loop = true;
       const g = this.ctx.createGain();
-      g.gain.value = volume;
+      // نفس تصحيح الشدة على الخلفيات المتكررة
+      g.gain.value = volume * trimFor(FILES[name][0]);
       src.connect(g).connect(gain);
       src.start();
       this.loops[name] = { src, gain: g };
@@ -108,7 +162,9 @@ export class AudioEngine {
   _pick(name, rate = 0.08) {
     const list = this.buffers[name];
     if (!list || !list.length) return null;
-    return { buf: list[(Math.random() * list.length) | 0], rate: 1 + (Math.random() * 2 - 1) * rate };
+    const i = (Math.random() * list.length) | 0;
+    const file = (this.fileOf[name] || [])[i] || '';
+    return { buf: list[i], file, trim: trimFor(file), rate: 1 + (Math.random() * 2 - 1) * rate };
   }
 
   /** Play one shot. `opts.volume`, `opts.rate`, `opts.dest`, `opts.lowpass`. */
@@ -121,7 +177,8 @@ export class AudioEngine {
     src.buffer = pick.buf;
     src.playbackRate.value = opts.rate ?? pick.rate;
     const g = this.ctx.createGain();
-    g.gain.value = opts.volume ?? 1;
+    // الشدة المتساوية: volume اللي الطالب طلبه × تصحيح مستوى الملف
+    g.gain.value = (opts.volume ?? 1) * (pick.trim ?? 1);
     let tail = src;
     if (opts.lowpass) {
       const lp = this.ctx.createBiquadFilter();
