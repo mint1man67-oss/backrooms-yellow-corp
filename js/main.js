@@ -14,6 +14,8 @@ import { loadSave, store } from './save.js';
 import { Game } from './game.js';
 import { installTouch } from './touch.js';
 import { installExtras } from './game-extras.js';
+import { Net, makeRoomCode } from './net.js';
+import { addWorker } from './chars.js';
 import { t, applyI18n, setLang } from './strings.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -26,6 +28,8 @@ const TEXTURE_SETS = ['wallpaper', 'yellow', 'carpet', 'ceiling', 'concrete', 't
 
 let renderer, scene, camera, world, player, audio, game, clock;
 let composer = null, distortion = null, spatial = null, playerBody = null;
+let net = null;                       // الاتصال الجماعي (اختياري)
+const remotePlayers = new Map();      // معرّف اللاعب -> { root, light }
 
 async function loadTextures(onProgress) {
   const loader = new THREE.TextureLoader();
@@ -151,6 +155,7 @@ async function boot() {
   window.addEventListener('error', (e) => fatal(e.message));
   window.addEventListener('unhandledrejection', (e) => fatal(String(e.reason)));
 
+  wireNetUI();
   $('loading').classList.add('hidden');
   window.__ready = true;
   clock.getDelta();
@@ -189,6 +194,102 @@ function watchFps(dt) {
   }
 }
 
+// ------------------------------------------------------------------
+// الأونلاين: غرفة بكود. لو أي خطوة فشلت، اللعب الفردي بيفضل زي ما هو.
+// ------------------------------------------------------------------
+function netStatus(key, vars) {
+  const el = document.getElementById('netStatus');
+  if (!el) return;
+  el.textContent = key ? t(key, vars) : '';
+}
+
+function ensureNet() {
+  if (net) return net;
+  net = new Net({
+    onStatus: (s) => {
+      if (s.state === 'error') netStatus('net.error');
+      else if (s.state === 'open') netStatus(net && net.host ? 'net.hosting' : 'net.joining', { code: s.code || '' });
+      else if (s.state === 'joined') netStatus('net.playing', { n: (s.count || 1) });
+    },
+    onRemote: (id, r) => {
+      if (!r) {
+        const a = remotePlayers.get(id);
+        if (a) { scene.remove(a.root); scene.remove(a.light); remotePlayers.delete(id); }
+        return;
+      }
+      spawnRemote(id);
+    },
+  });
+  net.startBroadcast(() => {
+    if (!game || !player) return null;
+    if (game.state !== 'level') return { x: player.pos.x, z: player.pos.z, yaw: player.yaw, flash: player.flashOn, level: -1, cycle: game.cycle };
+    return { x: player.pos.x, z: player.pos.z, yaw: player.yaw, flash: player.flashOn, level: game.levelIndex, cycle: game.cycle };
+  });
+  window.__net = net;
+  return net;
+}
+
+/** جسم بسيط للاعب التاني: عامل بالبدلة + كشافه. */
+async function spawnRemote(id) {
+  if (remotePlayers.has(id)) return;
+  const light = new THREE.SpotLight(0xfff2d0, 0, 26, 0.42, 0.45, 1.4);
+  light.visible = false;
+  const target = new THREE.Object3D();
+  light.target = target;
+  scene.add(light, target);
+  const root = await addWorker(scene, 0, 0, 0, 'lowpoly');
+  if (!root) { scene.remove(light, target); return; }
+  remotePlayers.set(id, { root, light, target });
+}
+
+/** كل فريم: نحط اللاعبين التانيين في مكانهم. */
+function updateRemotePlayers() {
+  if (!net || !remotePlayers.size) return;
+  for (const [id, avatar] of remotePlayers) {
+    const r = net.remote.get(id);
+    if (!r) continue;
+    const sameLevel = game && game.state === 'level' && r.level === game.levelIndex && r.cycle === game.cycle;
+    avatar.root.visible = sameLevel;
+    avatar.light.visible = sameLevel && r.flash;
+    if (!sameLevel) continue;
+    avatar.root.position.x = r.x;
+    avatar.root.position.z = r.z;
+    avatar.root.rotation.y = r.yaw + Math.PI;
+    avatar.light.position.set(r.x, 1.62, r.z);
+    avatar.light.intensity = r.flash ? 22 : 0;
+    avatar.target.position.set(
+      r.x - Math.sin(r.yaw) * 8,
+      1.62,
+      r.z - Math.cos(r.yaw) * 8,
+    );
+  }
+}
+
+function wireNetUI() {
+  const hostBtn = document.getElementById('hostBtn');
+  const joinBtn = document.getElementById('joinBtn');
+  const input = document.getElementById('roomInput');
+  if (!hostBtn || !joinBtn) return;
+  hostBtn.addEventListener('click', async () => {
+    try {
+      netStatus('net.joining', { code: '…' });
+      const n = ensureNet();
+      const code = await n.createRoom(makeRoomCode());
+      if (input) input.value = code;
+      netStatus('net.hosting', { code });
+    } catch (e) { netStatus('net.error'); }
+  });
+  joinBtn.addEventListener('click', async () => {
+    const code = (input && input.value || '').toUpperCase().trim();
+    if (code.length < 3) { netStatus('net.error'); return; }
+    try {
+      netStatus('net.joining', { code });
+      const n = ensureNet();
+      await n.joinRoom(code);
+    } catch (e) { netStatus('net.error'); }
+  });
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -196,6 +297,7 @@ function animate() {
   try {
     if (game) game.update(dt);
     if (playerBody) playerBody.update(dt);
+    updateRemotePlayers();
     if (spatial && game) {
       try {
         spatial.setListener(camera);

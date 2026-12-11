@@ -53,6 +53,13 @@
     <h1 class="brand" data-i18n="app.title">THE BACKROOMS</h1>
     <p class="tagline" data-i18n="app.tagline" data-vars='{"company":"Yellow Corp"}'>An internal safety briefing</p>
 
+    <div class="netRow">
+      <input id="roomInput" type="text" maxlength="6" spellcheck="false" data-i18n-ph="net.codePlaceholder" placeholder="ROOM CODE" />
+      <button id="hostBtn" class="ghost" data-i18n="net.host">Create room</button>
+      <button id="joinBtn" class="ghost" data-i18n="net.join">Join</button>
+    </div>
+    <div class="small netStatus" id="netStatus"></div>
+
     <div class="seedRow">
       <label for="seedInput" data-i18n="menu.seed">Seed</label>
       <input id="seedInput" type="text" inputmode="numeric" data-i18n-ph="menu.seedPlaceholder" placeholder="random" />
