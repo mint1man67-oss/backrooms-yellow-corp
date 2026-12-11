@@ -39,11 +39,44 @@ issue kinds: {}
 RESULT: every generated level is solvable
 ```
 
+### Deployed and verified live
+
+Pushed as commit `669c69a` to `mint1man67-oss/backrooms-yellow-corp`; the Pages build finished
+`built`. Live checks on https://mint1man67-oss.github.io/backrooms-yellow-corp/ after the build:
+
+- the deployed `js/loot.js` and `js/levels/common.js` contain the fixes (code markers present);
+- office level (seed 2479008065 lv1): exit reachable, 44 cells away, 0 of 15 items sealed in walls;
+- office level (seed 777 lv5): exit reachable, 75 cells away, 0 of 23 items sealed;
+- bsp level (seed 31337 lv3): exit reachable, 46 cells away, 0 of 18 items sealed;
+- console: no errors, no warnings.
+
 Browser check on top of the test: the normal menu → play → lobby → ready flow reaches a
 maze level in the safe phase, and the seed that used to hide the key (`?autostart=1&seed=2479008065&level=1`)
 loads an office level with 15 items. Console: no errors, no warnings, no 404s.
 
 ---
+
+## Stage 2 — flows, screens, save handling (in progress)
+
+Tested with headless Chrome against a local server, fresh browser per scenario.
+
+| # | Severity | Issue | Reproduced by | Fix | Verified |
+|---|----------|-------|---------------|-----|----------|
+| 6 | **Critical** | A save with a null or wrong-typed field (for example `best: null`, `money: "abc"`, `owned: 5`) showed the fatal error screen and the game never opened. A half-written or hand-edited save bricked the game until localStorage was cleared. | Wrote each value into `backrooms.v2.save`, reloaded, watched `#fatal` appear with "Cannot read properties of null (reading 'cycle')". | `js/save.js`: `merge()` now drops null/undefined, unknown keys and type mismatches instead of copying them; `loadSave()` sanitises `best` and `money` before the first frame, and removes a save that will not parse. Added `SAVE_VERSION = 2` and `migrateSave()` so old saves are upgraded, not half-read. | Yes — all five cases (garbage text, wrong types, old save, `{}`, `null`) now open the menu with no console error |
+
+Working correctly (no issue): credits page (1,416 characters, every asset with source and CC0/license),
+achievements overlay (names, descriptions, point values), journal overlay, Arabic mode (`dir=rtl`,
+`lang=ar`, Arabic text throughout), lobby shows coins, shop rows render with prices and are disabled
+when the player cannot afford them.
+
+| # | Severity | Issue | Status |
+|---|----------|-------|--------|
+| 7 | **Major** | There are no touch controls at all: no on-screen stick, no touch look, no touch handlers anywhere in `js/`. On a phone the menus work but a level cannot be played (the audit spec asks for touch controls). | Open — needs a small touch layer (left half drag = move, right half drag = look, buttons for hide/use) |
+| 8 | Minor | The mini map measures 0x0 at a 390 px wide viewport, so it is invisible on a phone-sized screen. | Open — check the canvas sizing path at small widths |
+
+Environment note: this sandbox has 2 GB of RAM and no GPU, so the software GL renderer dies after
+about 15 seconds of 3D. Long play sessions (10 levels in a row, full difficulty runs) have to be done
+in short bursts with a fresh browser each time; that is a limit of the test machine, not of the game.
 
 ## Still open
 
