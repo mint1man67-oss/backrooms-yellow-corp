@@ -20,18 +20,18 @@ export const SHOP_ICON = {
 
 const L = (en, ar) => ({ en, ar });
 export const SHOP_STATS = {
-  almond_water: [[L('Stamina', 'النفس'), '+40%'], [L('Panic blur', 'تشويش الرعب'), 'cleared'], [L('Uses', 'استخدامات'), '1']],
+  almond_water: [[L('Stamina', 'النفس'), '+40%'], [L('Panic blur', 'تشويش الرعب'), L('cleared', 'بيتشال')], [L('Uses', 'استخدامات'), '1']],
   battery: [[L('Battery restored', 'شحن البطارية'), '+30%'], [L('Uses', 'استخدامات'), '1']],
-  glowstick: [[L('Lights', 'أضواء'), '3'], [L('Each lasts', 'مدة كل واحد'), '90s']],
-  decoy: [[L('Noise', 'الصوت'), '12s'], [L('Uses', 'استخدامات'), '1']],
-  scanner: [[L('Items shown', 'حاجات تظهر'), '3'], [L('Duration', 'المدة'), '4s']],
+  glowstick: [[L('Lights', 'أضواء'), '3'], [L('Each lasts', 'مدة كل واحد'), L('90s', '٩٠ ث')]],
+  decoy: [[L('Noise', 'الصوت'), L('12s', '١٢ ث')], [L('Uses', 'استخدامات'), '1']],
+  scanner: [[L('Items shown', 'حاجات تظهر'), '3'], [L('Duration', 'المدة'), L('4s', '٤ ث')]],
   shield: [[L('Hits absorbed', 'ضربات بتتحمل'), '1']],
   carry: [[L('Carry slots', 'خانات الحمل'), '+10']],
   soles: [[L('Footstep noise', 'صوت الخطوات'), '-35%']],
-  boots: [[L('Water slowdown', 'تباطؤ المياه'), 'none']],
+  boots: [[L('Water slowdown', 'تباطؤ المياه'), L('none', 'مفيش')]],
   bulb: [[L('Flashlight range', 'مدى الكشاف'), '+35%'], [L('Battery life', 'عمر البطارية'), '+20%']],
   extra_life: [[L('Catches survived', 'مسكات بتتحمل'), '1']],
-  duck: [[L('Follows you', 'بيمشي وراك'), 'always']],
+  duck: [[L('Follows you', 'بيمشي وراك'), L('always', 'دايماً')]],
 };
 
 export const SHOP = [

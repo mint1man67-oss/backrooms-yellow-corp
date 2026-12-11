@@ -559,7 +559,7 @@ export class Game {
     $('resItems').textContent = String(this.totals.items);
     $('resValue').textContent = String(this.totals.value);
     $('resPct').textContent = pct + '%';
-    $('resMult').textContent = 'x' + mult.toFixed(1);
+    $('resMult').textContent = '×' + mult.toFixed(1);
     $('resBonus').textContent = String(pct >= 50 ? bonus : 0);
     $('resTotal').textContent = String(store.money);
     $('perfectBadge').classList.toggle('hidden', pct < 100);
@@ -661,6 +661,12 @@ export class Game {
     $('tabCos').classList.toggle('on', which === 'cos');
     $('tabShop').classList.toggle('on', which === 'shop');
     $('lobby').classList.toggle('shopOpen', which === 'shop');
+    // the intercom line and the shop panel fight for the same strip of a phone
+    // screen, so the line steps aside while the shop is open
+    if (which === 'shop') {
+      const ic = $('intercom');
+      if (ic) { ic.classList.add('hidden'); clearTimeout(this._paTimer); }
+    }
     this.lobbyTab = which;
 
     if (which === 'cos') {
@@ -725,7 +731,7 @@ export class Game {
       kit.className = 'small';
       const owned = Object.keys(store.owned).map((id) => {
         const it = SHOP_BY_ID[id];
-        return it ? `${it.name[isRTL() ? 'ar' : 'en']} x${store.owned[id]}` : null;
+        return it ? `${it.name[isRTL() ? 'ar' : 'en']} ×${store.owned[id]}` : null;
       }).filter(Boolean);
       const perms = Object.keys(store.perms).map((id) => {
         const it = SHOP_BY_ID[id];
@@ -770,7 +776,7 @@ export class Game {
       st.textContent = isWorn ? t('shop.equipped') : t('shop.owned');
     } else if (count) {
       st.className = 'st own';
-      st.textContent = `x${count}`;
+      st.textContent = `×${count}`;
     } else {
       st.className = 'st';
       st.textContent = '';
@@ -812,7 +818,7 @@ export class Game {
         const l = document.createElement('span');
         l.textContent = label[lang] || label.en;
         const v = document.createElement('b');
-        v.textContent = value;
+        v.textContent = (value && typeof value === 'object') ? (value[lang] || value.en) : value;
         row.append(l, v);
         nums.appendChild(row);
       }

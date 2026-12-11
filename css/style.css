@@ -148,6 +148,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 html[dir="rtl"] .lobbyPanel { left: auto; right: 20px; }
 /* the shop needs the room: a wider panel while its tab is open */
+#lobby.shopOpen #intercom { display: none; }
 #lobby.shopOpen .lobbyPanel { width: min(1010px, calc(100vw - 40px)); max-height: calc(100% - 186px); }
 #lobby.shopOpen .tabs { width: 300px; }
 html[dir="rtl"] #lobby.shopOpen .lobbyPanel { left: auto; right: 20px; }
