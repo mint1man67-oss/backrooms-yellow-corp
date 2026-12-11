@@ -500,7 +500,7 @@ export class Game {
     this.runValue = (this.runValue || 0) + it.value;
     if (it.tier === 'key') this.hasKey = true;
     store.stats.itemsTotal += 1;
-    this.audio.footstep(false, false);
+    this.audio.pickup();
     this.toast(`+${it.value} ${it.kind.name[isRTL() ? 'ar' : 'en']}`);
     $('keyLine').classList.toggle('hidden', !this.hasKey);
   }
@@ -1147,6 +1147,10 @@ export class Game {
   // input wiring
   // ================================================================
   _wireUI() {
+    // every button in the game gets the same recorded click, in one place
+    document.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('button')) this.audio.uiClick();
+    }, true);
     $('playBtn').addEventListener('click', () => this.startRun($('seedInput').value, 1));
     $('seedDice').addEventListener('click', () => {
       $('seedInput').value = String((Math.random() * 4294967296) >>> 0);
