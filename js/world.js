@@ -10,6 +10,7 @@
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
+import { THEME_PROPS, preloadProps, propEntry } from './props3d.js';
 import { CELL, wallAt, inBounds } from './levels/common.js';
 
 const CHUNK = 10;                 // cells per chunk side
@@ -75,6 +76,17 @@ export class World {
     if (level.water > 0) this._buildWater(level);
 
     this._buildExit(level);
+
+    // the theme's props download in the background; chunks already built get
+    // one rebuild when they land, so a level never waits on a desk
+    this._propsPending = true;
+    preloadProps(THEME_PROPS[level.theme.id] || []).then(() => {
+      if (this.level !== level) return;
+      this._propsPending = false;
+      const keys = [...this.chunks.keys()];
+      for (const k of keys) this.disposeChunk(k);
+      for (const k of keys) { const [cx, cz] = k.split(',').map(Number); this.buildChunk(cx, cz); }
+    });
   }
 
   disposeLevel() {
@@ -210,6 +222,53 @@ export class World {
   }
 
   // ---------------- chunks ----------------
+  // real props: a few per chunk, one InstancedMesh per prop part
+  _buildProps(g, xs, zs, xe, ze) {
+    const ids = THEME_PROPS[this.level.theme.id] || [];
+    if (!ids.length) return;
+    const placed = new Map();          // id -> [[x, z, rotY], ...]
+    let budget = 3;                    // props per chunk, keeps draw calls flat
+    for (let z = zs; z < ze && budget > 0; z++) {
+      for (let x = xs; x < xe && budget > 0; x++) {
+        if (hash(x, z, 21) > 0.11) continue;
+        if (wallAt(this.level, x, z, 'E') || wallAt(this.level, x, z, 'S')) continue;
+        const id = ids[Math.floor(hash(x, z, 22) * ids.length) % ids.length];
+        if (!propEntry(id)) continue;
+        // face the nearest wall so nothing stands inside it
+        let rot = 0;
+        if (wallAt(this.level, x, z - 1, 'S')) rot = 0;
+        else if (wallAt(this.level, x, z, 'S')) rot = Math.PI;
+        else if (wallAt(this.level, x, z - 1, 'E')) rot = Math.PI / 2;
+        else if (wallAt(this.level, x, z, 'E')) rot = -Math.PI / 2;
+        if (!placed.has(id)) placed.set(id, []);
+        placed.get(id).push([(x + 0.5) * CELL, (z + 0.5) * CELL, rot]);
+        budget--;
+      }
+    }
+    if (!placed.size) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const one = new THREE.Vector3(1, 1, 1);
+    const pos = new THREE.Vector3();
+    for (const [id, list] of placed) {
+      const entry = propEntry(id);
+      for (const part of entry.parts) {
+        const inst = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+        for (let i = 0; i < list.length; i++) {
+          const [px, pz, rot] = list[i];
+          q.setFromAxisAngle(up, rot);
+          pos.set(px, 0, pz);
+          m.compose(pos, q, one);
+          inst.setMatrixAt(i, m);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        inst.frustumCulled = false;
+        g.add(inst);
+      }
+    }
+  }
+
   buildChunk(cx, cz) {
     const key = cx + ',' + cz;
     if (this.chunks.has(key) || !this.level) return;
@@ -260,6 +319,8 @@ export class World {
     ceil.scale.set(spanX, spanZ, 1);
     ceil.position.set(midX, this.ceilingHeight, midZ);
     g.add(ceil);
+
+    this._buildProps(g, xs, zs, xe, ze);
 
     // ---- fluorescent panels ----
     const fixtures = [];
