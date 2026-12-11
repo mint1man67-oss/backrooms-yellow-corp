@@ -1,0 +1,962 @@
+// ------------------------------------------------------------------
+// game.js — the run: menu, intro, waiting room, levels, cycles, endings.
+//
+// One run is cycles of 10 levels. Each cycle uses a theme pack; each
+// level is generated from the run seed, so a seed replays exactly.
+// ------------------------------------------------------------------
+
+import * as THREE from 'three';
+import { CELL, distanceField, wallAt } from './levels/common.js';
+import { GENERATORS } from './levels/index.js';
+import { RNG, levelSeed, seedFromText } from './rng.js';
+import { store, writeSave, addMoney, noteBest } from './save.js';
+import { t, setLang, applyI18n, getLang, isRTL, COMPANY_NAME } from './strings.js';
+import { packForCycle, difficulty, levelName, multiplierFor, LEVELS_PER_CYCLE, LOOT_TIERS } from './themes.js';
+import { Monster } from './monsters.js';
+import { LootField } from './loot.js';
+import { SHOP, SHOP_BY_ID, buyItem, canBuy, consume, ownedCount, hasPerm } from './shop.js';
+import { Lobby } from './lobby.js';
+import { CREDITS } from './credits.js';
+import { diffMods, DIFFICULTIES } from './themes.js';
+import { pickPA, emailsUpTo, EMAILS } from './messages.js';
+import { NOTES, SECRET_NOTE_IDS } from './notes.js';
+import { ACHIEVEMENTS, ACH_BY_ID, checkAll } from './achievements.js';
+import { EVENTS, pickEvent } from './events.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const GOD = params.has('god');
+const FREEZE = params.has('freeze');
+const NOLOCK = params.has('nolock');
+
+const MAX_HUNTING = 2;
+const AI_TICK = 0.2;          // 5 Hz
+const CATCH_GRACE = 1.0;      // seconds of mercy after a shield hit
+
+export class Game {
+  constructor({ scene, camera, renderer, world, player, audio, textures }) {
+    this.scene = scene;
+    this.camera = camera;
+    this.renderer = renderer;
+    this.world = world;
+    this.player = player;
+    this.audio = audio;
+
+    this.state = 'menu';
+    this.lobby = new Lobby(scene, textures, audio);
+    this.loot = new LootField(scene, world);
+    this.monsters = [];
+
+    this.seed = 0;
+    this.seedText = '';
+    this.cycle = 1;
+    this.levelIndex = 0;       // 0..9
+    this.pack = packForCycle(1);
+    this.level = null;
+    this.diff = null;
+
+    this.phase = 'safe';
+    this.phaseTime = 0;
+    this.points = 0;
+    this.items = 0;
+    this.hasKey = false;
+    this.battery = 100;
+    this.shieldReady = false;
+    this.graceTimer = 0;
+    this.aiAcc = 0;
+    this.noise = { x: 0, z: 0, ttl: 0, radius: 0 };
+    this.decoyCooldown = 0;
+    this.runCollected = 0;
+    this.runRequired = 0;
+    this.runValue = 0;
+    this.runItems = 0;
+    this.totals = { collected: 0, required: 0, value: 0, items: 0 };
+    this.introStep = 0;
+    this.readyState = false;
+    this.previewLevel = null;
+    this.tick = 0;
+    this.paused = false;
+
+    // v2 systems
+    this.mods = diffMods(store.difficulty);
+    this.eventQueue = [];
+    this.activeEvent = null;
+    this.lockdownCells = [];
+    this.fakeExit = null;
+    this.inspection = null;
+    this.darkOut = false;
+    this.fogSurge = false;
+    this.hideSpot = null;
+    this.hidden = false;
+    this.visited = new Set();
+    this.minimapOn = false;
+    this.shakeAmt = 0;
+    this.cleanLevel = true;
+    this.notesInLevel = [];
+    this.boxBusy = false;
+
+    this._wireUI();
+    this._applySettings();
+  }
+
+  // ================================================================
+  // boot
+  // ================================================================
+  async start() {
+    await this.lobby.loadProps();
+    this.lobby.build(store.cos);
+    this.lobby.group.visible = false;
+
+    this.buildCredits();
+    setLang(store.lang);
+    applyI18n();
+    this.refreshMenu();
+
+    if (params.has('autostart')) {
+      // debug entry point: ?autostart=1&seed=N&cycle=2&level=4&lobby=1
+      this.seedText = params.get('seed') || String((Math.random() * 4294967296) >>> 0);
+      this.seed = seedFromText(this.seedText);
+      this.cycle = Math.max(1, Number(params.get('cycle') || 1));
+      this.levelIndex = Math.max(0, Math.min(9, Number(params.get('level') || 1) - 1));
+      this.audio.init();
+      this.audio.resume();
+      if (params.has('lobby')) this.enterLobby();
+      else this.beginLevel();
+    } else {
+      this.setState('menu');
+      this.showMenuBackdrop();
+    }
+  }
+
+  /** The menu and the lobby both look at the waiting room. */
+  showMenuBackdrop() {
+    this.world.disposeLevel();
+    this.lobby.show(store.cos);
+    this.camera.position.set(0.4, 1.7, 3.4);
+    this.camera.rotation.set(-0.02, 0, 0, 'YXZ');
+  }
+
+  // ================================================================
+  // state
+  // ================================================================
+  setState(next) {
+    this.state = next;
+    const show = (id, on) => $(id).classList.toggle('hidden', !on);
+    show('menu', next === 'menu');
+    show('settings', next === 'settings');
+    show('intro', next === 'intro');
+    show('lobby', next === 'lobby');
+    show('hud', next === 'level' || next === 'paused');
+    show('results', next === 'results');
+    show('ending', next === 'ending');
+    show('dead', next === 'dead');
+    show('pause', next === 'paused');
+    if (next !== 'level') $('titlecard').classList.add('hidden');
+    if (next === 'menu' || next === 'lobby' || next === 'intro') {
+      this.lobby.group.visible = true;
+      if (this.lobby.avatar) this.lobby.avatar.visible = next === 'lobby';
+      this.loot.clear();
+      this.monsters.forEach((m) => m.deactivate());
+    }
+    if (next === 'menu' || next === 'intro') this.showMenuBackdrop();
+  }
+
+  // ================================================================
+  // run
+  // ================================================================
+  startRun(seedText, cycle = 1) {
+    this.seedText = (seedText || '').trim();
+    this.seed = this.seedText ? seedFromText(this.seedText) : ((Math.random() * 4294967296) >>> 0);
+    if (!this.seedText) this.seedText = String(this.seed);
+    this.cycle = cycle;
+    this.levelIndex = 0;
+    this.totals = { collected: 0, required: 0, value: 0, items: 0 };
+    this.audio.init();
+    this.audio.resume();
+    this.introStep = 0;
+    this.audio.flicker();
+    this.setState('intro');
+    this.showIntro();
+  }
+
+  showIntro() {
+    this.introStep = 0;
+    $('introText').textContent = t('intro.1', { company: COMPANY_NAME });
+    applyI18n();
+  }
+
+  nextIntro() {
+    if (this.introStep === 0) {
+      this.introStep = 1;
+      $('introText').textContent = t('intro.2', { company: COMPANY_NAME });
+      this.audio.flicker();
+      return;
+    }
+    // second screen ends: black out and land in the waiting room
+    this.audio.scare();
+    setTimeout(() => {
+      if (this.state !== 'intro') return;
+      this.enterLobby();
+    }, 550);
+  }
+
+  enterLobby() {
+    this.pack = packForCycle(this.cycle);
+    this.diff = difficulty(this.cycle, this.levelIndex + 1);
+    this.readyState = false;
+    this.doorOpening = 0;
+    this.player.enabled = false;
+    this.monsters.forEach((m) => m.deactivate());
+    this.loot.clear();
+    this.world.exitGroup && (this.world.exitGroup.visible = false);
+    this.world.disposeLevel();
+    this.lobby.show(store.cos);
+    this.camera.position.set(0.4, 1.7, 3.4);
+    this.camera.rotation.set(-0.02, 0, 0, 'YXZ');
+    this.setState('lobby');
+    this.renderLobbyPanel('cos');
+    this.updateLobbyHeader();
+    this.showIntercom();
+    this.refreshSecretHint();
+    $('readyBtn').textContent = t('lobby.ready');
+    applyI18n();
+  }
+
+  readyUp() {
+    if (this.state !== 'lobby') return;
+    if (this.readyState) return;
+    this.readyState = true;
+    $('readyBtn').textContent = t('lobby.notReady');
+    $('readyHint').textContent = t('lobby.waiting');
+    this.audio.flicker();
+    // door opens, then we walk through
+    this.doorOpening = 0;
+    setTimeout(() => this.beginLevel(), 900);
+  }
+
+  // ================================================================
+  // levels
+  // ================================================================
+  beginLevel() {
+    const levelNumber = this.levelIndex + 1;
+    this.pack = packForCycle(this.cycle);
+    this.mods = diffMods(store.difficulty);
+    this.diff = difficulty(this.cycle, levelNumber);
+    this.diff.quota = Math.round(this.diff.quota * this.mods.quota);
+    this.diff.monsters = Math.max(1, Math.min(8, this.diff.monsters + this.mods.monsters));
+    this.diff.speedMult = +(this.diff.speedMult * this.mods.speed).toFixed(2);
+    this.diff.safeSec = Math.max(6, Math.round(this.diff.safeSec * this.mods.safe));
+    this.diff.dangerSec = Math.max(20, Math.round(this.diff.dangerSec * (2 - this.mods.safe)));
+    this.diff.items = Math.max(10, Math.round(this.diff.items * this.mods.quota));
+
+    const rng = new RNG(levelSeed(this.seed, this.cycle * 100 + this.levelIndex));
+    const genName = this.pack.generators[(rng.next() * this.pack.generators.length) | 0];
+    const gen = GENERATORS.find((g) => g.name === genName) || GENERATORS[0];
+    const size = Math.min(44, 22 + this.levelIndex * 2);
+    const level = gen.generate(rng, this.levelIndex, size);
+
+    const v = this.pack.visuals;
+    level.index = this.levelIndex;
+    level.generatorLabel = gen.label;
+    level.theme = {
+      id: this.pack.id,
+      label: this.pack.name.en,
+      wall: v.wall, floor: v.floor, ceiling: v.ceiling,
+      fog: v.fog, ambient: v.ambient, light: v.light, water: v.water,
+    };
+    level.dark = !!v.dark;
+    level.water = v.waterLevel || level.water || 0;
+    level.lightScale = v.dark ? 0 : Math.max(0.4, 1 - this.levelIndex * 0.05);
+    level.entityCount = this.diff.monsters;
+    level.entitySpeed = this.diff.speedMult;
+    level.pack = this.pack;
+    level.levelName = levelName(this.pack, this.levelIndex, rng);
+
+    this.level = level;
+    this.world.setLevel(level);
+    if (this.world.exitGroup) this.world.exitGroup.visible = false;
+
+    this.player.reset(this.world.spawnWorldPos);
+    this.player.yaw = this.openYaw(level, level.spawn.x, level.spawn.z);
+    this.player.enabled = true;
+    this.player.sensitivity = store.sensitivity;
+    this.player.setFlashlight(level.dark);
+    this.player.inWater = level.water > 0;
+    this.player.speedScale = level.water > 0 && !hasPerm('boots') ? 0.72 : 1;
+    this.audio.setTheme(level.theme);
+    this.world.preloadAround(this.player.pos);
+
+    // loot + monsters + notes + hiding spots
+    this.loot.spawn(level, rng, this.diff.items);
+    this.placeMonsters(level);
+    this.placeNotes(level, rng);
+    this.placeWorkers(level);
+    this.placeHidingSpots(level, rng);
+    this.queueEvents();
+    this.visited = new Set();
+    this.darkOut = false;
+    this.fogSurge = false;
+    this.activeEvent = null;
+    this.inspection = null;
+    this.hidden = false;
+    this.hideSpot = null;
+    this.cleanLevel = true;
+
+    // phase state
+    this.phase = 'safe';
+    this.phaseTime = this.diff.safeSec;
+    this.points = 0;
+    this.items = 0;
+    this.hasKey = false;
+    this.battery = 100;
+    this.shieldReady = hasPerm('extra_life');
+    this.graceTimer = 0;
+    this.decoyCooldown = 0;
+    this.runCollected = 0;
+    this.runRequired = 0;
+
+    this.setState('level');
+    this.updateHudStatic();
+    this.showTitleCard();
+    this.player.enabled = true;
+    this.requestLock();
+  }
+
+  placeMonsters(level) {
+    const roster = this.pack.monsters;
+    const dist = distanceField(level, level.spawn);
+    const far = [];
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] >= 10) far.push([i % level.W, (i / level.W) | 0]);
+    }
+    const pick = () => (far.length ? far[(Math.random() * far.length) | 0] : [level.W - 2, level.H - 2]);
+
+    this.disposeMonsters();
+    for (let i = 0; i < level.entityCount; i++) {
+      const type = roster[i % roster.length];
+      const m = new Monster(this.scene, this.world, this.audio, type);
+      m.onCatch((mon) => this.onCaught(mon));
+      const [x, z] = pick();
+      m.spawn(x, z, level.entitySpeed);
+      m.deactivate();
+      this.monsters.push(m);
+    }
+  }
+
+  disposeMonsters() {
+    for (const m of this.monsters) {
+      this.scene.remove(m.group);
+      m.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    }
+    this.monsters = [];
+  }
+
+  openYaw(level, x, z) {
+    const dirs = [['N', 0, 0, -1], ['E', -Math.PI / 2, 1, 0], ['S', Math.PI, 0, 1], ['W', Math.PI / 2, -1, 0]];
+    let best = 0, bestRun = -1;
+    for (const [dir, yaw, dx, dz] of dirs) {
+      let run = 0, cx = x, cz = z;
+      while (run < 8 && !wallAt(level, cx, cz, dir)) { cx += dx; cz += dz; run++; }
+      if (run > bestRun) { bestRun = run; best = yaw; }
+    }
+    return best;
+  }
+
+  showTitleCard() {
+    const card = $('titlecard');
+    $('tcName').textContent = t('level.title', { level: this.levelIndex + 1, name: this.level.levelName[isRTL() ? 'ar' : 'en'] });
+    $('tcQuota').textContent = t('level.quota', { need: this.diff.quota }) + ' · ' + t('level.keyLine');
+    card.classList.remove('hidden');
+    card.style.animation = 'none';
+    void card.offsetWidth;
+    card.style.animation = '';
+    clearTimeout(this._tcTimer);
+    this._tcTimer = setTimeout(() => card.classList.add('hidden'), 3200);
+  }
+
+  startDanger() {
+    this.phase = 'danger';
+    this.phaseTime = this.diff.dangerSec;
+    this.audio.scare();
+    for (const m of this.monsters) {
+      if (m.group.visible === false && !m.active) {
+        const lv = this.level;
+        const dist = distanceField(lv, lv.spawn);
+        const far = [];
+        for (let i = 0; i < dist.length; i++) if (dist[i] >= 10) far.push([i % lv.W, (i / lv.W) | 0]);
+        const c = far.length ? far[(Math.random() * far.length) | 0] : [lv.W - 2, lv.H - 2];
+        m.spawn(c[0], c[1], lv.entitySpeed);
+      }
+    }
+    document.body.classList.add('danger');
+    this.toast(t('hud.danger') + ' — ' + t('level.go'));
+  }
+
+  showExit() {
+    this.phase = 'exit';
+    this.phaseTime = 0;
+    if (this.world.exitGroup) this.world.exitGroup.visible = true;
+    this.audio.scare();
+    this.toast(t('hud.exit'));
+    document.body.classList.remove('danger');
+  }
+
+  // ================================================================
+  // per-frame
+  // ================================================================
+  update(dt) {
+    this.tick += dt;
+    if (this.state === 'menu' || this.state === 'settings') {
+      this.lobby.update(dt);
+      // slow drift across the room so the menu background breathes
+      this.camera.position.x = 0.4 + Math.sin(this.tick * 0.12) * 0.6;
+      this.camera.rotation.y = Math.sin(this.tick * 0.09) * 0.08;
+      return;
+    }
+    if (this.state === 'lobby' || this.state === 'intro') {
+      this.lobby.update(dt);
+      if (this.doorOpening !== undefined && this.state === 'lobby' && this.readyState) {
+        this.doorOpening += dt;
+        this.lobby.openDoor(dt);
+      }
+      return;
+    }
+    if (this.state !== 'level' && this.state !== 'dead') return;
+
+    // ---- level ----
+    this.player.update(dt);
+    this.loot.update(dt, this.player.pos, (it) => this.collect(it));
+    this.world.update(dt, this.player.pos);
+
+    // battery
+    if (this.player.flashOn) {
+      const drain = hasPerm('bulb') ? 0.55 : 0.8;
+      this.battery = Math.max(0, this.battery - dt * drain);
+      if (this.battery <= 0 && this.player.flashOn) {
+        this.player.setFlashlight(false);
+        this.toast('battery empty');
+      }
+    }
+
+    // noise from footsteps
+    this.noise.ttl = Math.max(0, this.noise.ttl - dt);
+    this.decoyCooldown = Math.max(0, this.decoyCooldown - dt);
+    this.graceTimer = Math.max(0, this.graceTimer - dt);
+
+    // phases
+    if (this.phase === 'safe') {
+      this.phaseTime -= dt;
+      if (this.phaseTime <= 0) this.startDanger();
+    } else if (this.phase === 'danger') {
+      this.phaseTime -= dt;
+      if (this.phaseTime <= 0) this.showExit();
+    }
+
+    // v2 systems
+    this.updateEvents(dt);
+    this.updateHiding(dt);
+    this.markVisited();
+    this.updateCameraFeel(dt);
+
+    // monsters: think at 5 Hz, walk every frame
+    this.aiAcc += dt;
+    const thinking = this.aiAcc >= AI_TICK;
+    if (thinking) this.aiAcc = 0;
+    const ctx = {
+      playerPos: this.player.pos,
+      playerYaw: this.player.yaw,
+      flashlightOn: this.player.flashOn,
+      playerInWater: this.player.inWater,
+      noise: this.noise,
+      canHunt: (m) => this.monsters.filter((x) => x.hunting && x !== m).length < MAX_HUNTING,
+    };
+    let nearest = 99;
+    for (const m of this.monsters) {
+      if (!m.active) continue;
+      if (thinking && !FREEZE) m.think(ctx);
+      if (!FREEZE) m.step(dt, ctx);
+      nearest = Math.min(nearest, m.distanceTo(this.player.pos));
+    }
+    const prox = Math.max(0, 1 - nearest / 16);
+    $('vignette').style.opacity = (0.45 + prox * 0.5).toFixed(2);
+    this.audio.setEntityProximity(prox * 0.9);
+
+    // exit check
+    if (this.phase === 'exit') {
+      const d = this.world.exitDistance(this.player.pos);
+      $('exitHint').classList.toggle('hidden', d > 16);
+      if (d < 1.7) this.finishLevel();
+    } else {
+      $('exitHint').classList.add('hidden');
+    }
+
+    this.updateHud();
+  }
+
+  collect(it) {
+    this.points += it.value;
+    this.items += 1;
+    this.runValue = (this.runValue || 0) + it.value;
+    if (it.tier === 'key') this.hasKey = true;
+    store.stats.itemsTotal += 1;
+    this.audio.footstep(false, false);
+    this.toast(`+${it.value} ${it.kind.name[isRTL() ? 'ar' : 'en']}`);
+    $('keyLine').classList.toggle('hidden', !this.hasKey);
+  }
+
+  onCaught(mon) {
+    if (this.state !== 'level' || GOD) return;
+    if (this.graceTimer > 0) return;
+    if (this.shieldReady) {
+      this.shieldReady = false;
+      this.graceTimer = CATCH_GRACE * 3;
+      mon.deactivate();
+      this.toast(t('hud.shield') + ' — used');
+      this.audio.scare();
+      return;
+    }
+    this.audio.scare();
+    store.stats.deaths += 1;
+    if (store.perms.squeaky) store.stats.squeakyCaught += 1;
+    this.cleanLevel = false;
+    this.checkAchievements();
+    this.player.enabled = false;
+    document.exitPointerLock?.();
+    this.setState('dead');
+  }
+
+  finishLevel() {
+    this.player.enabled = false;
+    this.totals.collected += this.points;
+    this.totals.required += this.diff.quota;
+    this.totals.value += this.runValue || 0;
+    this.totals.items += this.items;
+    noteBest(this.cycle, this.levelIndex + 1);
+    store.stats.levelsFinished += 1;
+    store.stats.maxCycle = Math.max(store.stats.maxCycle || 1, this.cycle);
+    if (this.cleanLevel) store.stats.cleanLevels += 1;
+    writeSave();
+    this.checkAchievements();
+    this.audio.flicker();
+
+    if (this.levelIndex + 1 >= LEVELS_PER_CYCLE) {
+      this.endCycle();
+    } else {
+      this.levelIndex += 1;
+      this.enterLobby();
+    }
+  }
+
+  endCycle() {
+    const required = this.totals.required || 1;
+    const pct = Math.round((this.totals.collected / required) * 100);
+    const mult = multiplierFor(pct);
+    const bonus = Math.round(this.totals.value * mult * this.mods.coin);
+    if (pct >= 50) addMoney(bonus);
+
+    $('resTitle').textContent = t('results.title', { cycle: this.cycle });
+    $('resItems').textContent = String(this.totals.items);
+    $('resValue').textContent = String(this.totals.value);
+    $('resPct').textContent = pct + '%';
+    $('resMult').textContent = 'x' + mult.toFixed(1);
+    $('resBonus').textContent = String(pct >= 50 ? bonus : 0);
+    $('resTotal').textContent = String(store.money);
+    $('perfectBadge').classList.toggle('hidden', pct < 100);
+    $('nextCycleBtn').textContent = pct >= 50 ? t('results.next') : t('common.continue');
+    this.setState('results');
+    this.animateCounter($('resBonus'), pct >= 50 ? bonus : 0);
+    this.animateCounter($('resTotal'), store.money);
+
+    store.stats.cyclesFinished += 1;
+    if (pct >= 100) store.stats.perfectRuns += 1;
+    if (store.difficulty === 'nightmare') store.stats.nightmareCycles += 1;
+    writeSave();
+    this.checkAchievements();
+    this.pendingEnding = pct >= 50 ? 'good' : 'bad';
+    this.pendingPct = pct;
+    this.pendingBonus = bonus;
+    this.audio.flicker();
+  }
+
+  animateCounter(el, target) {
+    const start = performance.now();
+    const dur = 900;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - start) / dur);
+      el.textContent = String(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  showEnding() {
+    const pct = this.pendingPct || 0;
+    const good = this.pendingEnding === 'good';
+    $('endTitle').textContent = t(good ? 'ending.good.title' : 'ending.bad.title');
+    $('endBody').textContent = t(good ? 'ending.good.body' : 'ending.bad.body', { pct });
+    $('endStats').textContent = t('ending.stats', {
+      cycle: this.cycle,
+      collected: this.totals.collected,
+      required: this.totals.required,
+    });
+    $('endNextBtn').classList.toggle('hidden', !good);
+    $('endAgainBtn').classList.toggle('hidden', good);
+    this.setState('ending');
+  }
+
+  nextCycle() {
+    this.cycle += 1;
+    this.levelIndex = 0;
+    this.totals = { collected: 0, required: 0, value: 0, items: 0 };
+    writeSave();
+    this.enterLobby();
+  }
+
+  // ================================================================
+  // HUD
+  // ================================================================
+  updateHudStatic() {
+    $('hudCycle').textContent = t('hud.cycle', { cycle: this.cycle }) + ' · ' + t('diff.' + store.difficulty);
+    $('hudLevel').textContent = t('hud.level', { level: this.levelIndex + 1 });
+    $('keyLine').classList.add('hidden');
+    $('pointLine').textContent = t('hud.points', { have: this.points, need: this.diff.quota });
+    applyI18n();
+  }
+
+  updateHud() {
+    const need = this.diff.quota;
+    $('pointLine').textContent = t('hud.points', { have: this.points, need });
+    $('itemLine').textContent = t('hud.items', { n: this.items });
+    const danger = this.phase === 'danger';
+    const phaseEl = $('phaseLine');
+    phaseEl.textContent = this.phase === 'safe' ? t('hud.safe') : this.phase === 'danger' ? t('hud.danger') : t('hud.exit');
+    phaseEl.classList.toggle('danger', danger);
+    $('phaseTimer').textContent = this.phase === 'exit' ? '—' : Math.max(0, Math.ceil(this.phaseTime)) + 's';
+    $('staminaBar').style.width = Math.max(0, Math.min(100, this.player.stamina)).toFixed(0) + '%';
+    $('batteryBar').style.width = this.battery.toFixed(0) + '%';
+    $('batteryBar').style.background = this.battery < 20 ? '#d1503f' : '';
+  }
+
+  toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.add('hidden'), 1600);
+  }
+
+  // ================================================================
+  // lobby UI
+  // ================================================================
+  updateLobbyHeader() {
+    $('lobbyProgress').textContent = t('lobby.cycleLevel', { cycle: this.cycle, level: this.levelIndex + 1 });
+    $('moneyLine').textContent = t('lobby.money', { money: store.money });
+    $('readyHint').textContent = t('lobby.waiting');
+  }
+
+  renderLobbyPanel(which) {
+    const body = $('lobbyBody');
+    body.innerHTML = '';
+    $('tabCos').classList.toggle('on', which === 'cos');
+    $('tabShop').classList.toggle('on', which === 'shop');
+    this.lobbyTab = which;
+
+    if (which === 'cos') {
+      const mk = (labelKey, node) => {
+        const row = document.createElement('div');
+        row.className = 'cosRow';
+        const l = document.createElement('label');
+        l.textContent = t(labelKey);
+        row.append(l, node);
+        body.appendChild(row);
+        return row;
+      };
+
+      const suit = document.createElement('input');
+      suit.type = 'color';
+      suit.value = store.cos.suit;
+      suit.addEventListener('input', () => {
+        store.cos.suit = suit.value;
+        writeSave();
+        this.lobby.setCosmetics(store.cos);
+      });
+      mk('lobby.suit', suit);
+
+      const hats = document.createElement('div');
+      hats.className = 'chipRow';
+      for (const hat of ['none', 'cap', 'helmet', 'party']) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (store.cos.hat === hat ? ' on' : '');
+        b.textContent = t('hat.' + hat);
+        b.addEventListener('click', () => {
+          store.cos.hat = hat;
+          writeSave();
+          this.lobby.setCosmetics(store.cos);
+          this.renderLobbyPanel('cos');
+        });
+        hats.appendChild(b);
+      }
+      mk('lobby.hat', hats);
+
+      const flash = document.createElement('input');
+      flash.type = 'color';
+      flash.value = store.cos.flash;
+      flash.addEventListener('input', () => {
+        store.cos.flash = flash.value;
+        writeSave();
+      });
+      mk('lobby.flash', flash);
+
+      const tag = document.createElement('input');
+      tag.type = 'text';
+      tag.maxLength = 14;
+      tag.value = store.cos.tag || '';
+      tag.placeholder = 'EMPLOYEE 001';
+      tag.addEventListener('input', () => {
+        store.cos.tag = tag.value.slice(0, 14);
+        writeSave();
+      });
+      mk('lobby.tag', tag);
+
+      // what you own
+      const kit = document.createElement('div');
+      kit.className = 'small';
+      const owned = Object.keys(store.owned).map((id) => {
+        const it = SHOP_BY_ID[id];
+        return it ? `${it.name[isRTL() ? 'ar' : 'en']} x${store.owned[id]}` : null;
+      }).filter(Boolean);
+      const perms = Object.keys(store.perms).map((id) => {
+        const it = SHOP_BY_ID[id];
+        return it ? it.name[isRTL() ? 'ar' : 'en'] : null;
+      }).filter(Boolean);
+      kit.innerHTML = `<b>${t('lobby.inventory')}</b><br>${owned.concat(perms).join(' · ') || '—'}`;
+      body.appendChild(kit);
+    } else {
+      for (const item of SHOP) {
+        const row = document.createElement('div');
+        row.className = 'shopItem';
+        const info = document.createElement('div');
+        info.className = 'info';
+        const nm = document.createElement('div');
+        nm.className = 'nm';
+        nm.textContent = item.name[isRTL() ? 'ar' : 'en'];
+        const ds = document.createElement('div');
+        ds.className = 'ds';
+        ds.textContent = item.desc[isRTL() ? 'ar' : 'en'];
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.textContent = t('shop.' + item.kind);
+        info.append(nm, ds, tag);
+
+        const btn = document.createElement('button');
+        const owned = store.perms[item.id];
+        const count = store.owned[item.id] || 0;
+        if (owned) {
+          btn.textContent = t('shop.owned');
+          btn.disabled = true;
+        } else {
+          btn.innerHTML = `<span class="price">${item.price}</span> · ${t('shop.buy')}${count ? ' (' + count + ')' : ''}`;
+          btn.disabled = !canBuy(item);
+          btn.addEventListener('click', () => {
+            if (buyItem(item)) {
+              this.updateLobbyHeader();
+              this.renderLobbyPanel('shop');
+              this.audio.flicker();
+            } else {
+              this.toast(t('shop.poor'));
+            }
+          });
+        }
+        row.append(info, btn);
+        body.appendChild(row);
+      }
+    }
+  }
+
+  // ================================================================
+  // settings + menu
+  // ================================================================
+  refreshMenu() {
+    $('bestLine').textContent = t('menu.best', { cycle: store.best.cycle, level: store.best.level });
+    applyI18n();
+  }
+
+  _applySettings() {
+    if (this.audio.master) this.audio.master.gain.value = store.volume * 0.9;
+    this.player.sensitivity = 0.85 + store.sensitivity * 0.5;
+    if (this.renderer) {
+      const ratio = store.quality === 'low' ? 0.6 : store.quality === 'high' ? 1 : Math.min(window.devicePixelRatio || 1, 1);
+      this.renderer.setPixelRatio(ratio);
+    }
+  }
+
+  setQuality(q) {
+    store.quality = q;
+    writeSave();
+    this._applySettings();
+    if (this.onQuality) this.onQuality(q);
+  }
+
+  setLanguage(l) {
+    store.lang = l;
+    setLang(l);
+    writeSave();
+    applyI18n();
+    this.refreshMenu();
+    if (this.state === 'lobby') { this.updateLobbyHeader(); this.renderLobbyPanel(this.lobbyTab || 'cos'); }
+  }
+
+  // ================================================================
+  // misc
+  // ================================================================
+  requestLock() {
+    if (NOLOCK) return;
+    const canvas = $('scene');
+    if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+  }
+
+  pause() {
+    if (this.state !== 'level') return;
+    this.setState('paused');
+    this.player.enabled = false;
+    document.exitPointerLock?.();
+  }
+
+  resume() {
+    if (this.state !== 'paused') return;
+    this.audio.resume();
+    this.setState('level');
+    this.player.enabled = true;
+    this.requestLock();
+  }
+
+  quitToMenu() {
+    this.player.enabled = false;
+    document.exitPointerLock?.();
+    this.monsters.forEach((m) => m.deactivate());
+    this.loot.clear();
+    this.world.disposeLevel();
+    this.setState('menu');
+    this.refreshMenu();
+  }
+
+  useDecoy() {
+    if (this.state !== 'level' || this.decoyCooldown > 0) return;
+    if (!consume('decoy')) { this.toast('no decoy'); return; }
+    this.decoyCooldown = 1;
+    const fx = Math.sin(this.player.yaw), fz = Math.cos(this.player.yaw);
+    this.noise = { x: this.player.pos.x - fx * 6, z: this.player.pos.z - fz * 6, ttl: 12, radius: 18 };
+    this.toast('decoy');
+  }
+
+  buildCredits() {
+    const list = $('creditList');
+    list.innerHTML = '';
+    for (const group of CREDITS) {
+      const div = document.createElement('div');
+      div.className = 'creditGroup';
+      const h = document.createElement('h3');
+      h.textContent = group.group;
+      div.appendChild(h);
+      for (const item of group.items) {
+        const p = document.createElement('div');
+        const name = item.url
+          ? `<a href="${item.url}" target="_blank" rel="noopener">${item.name}</a>`
+          : item.name;
+        p.innerHTML = `${name} — ${item.author} <span class="lic">[${item.licence}]</span>`;
+        div.appendChild(p);
+      }
+      list.appendChild(div);
+    }
+  }
+
+  // ================================================================
+  // input wiring
+  // ================================================================
+  _wireUI() {
+    $('playBtn').addEventListener('click', () => this.startRun($('seedInput').value, 1));
+    $('seedDice').addEventListener('click', () => {
+      $('seedInput').value = String((Math.random() * 4294967296) >>> 0);
+    });
+    $('settingsBtn').addEventListener('click', () => {
+      this.prevState = this.state;
+      this.setState('settings');
+      $('volRange').value = String(Math.round(store.volume * 100));
+      $('sensRange').value = String(Math.round(store.sensitivity * 100));
+      [...$('qualitySeg').children].forEach((b) => b.classList.toggle('on', b.dataset.q === store.quality));
+      [...$('langSeg').children].forEach((b) => b.classList.toggle('on', b.dataset.l === store.lang));
+    });
+    $('settingsClose').addEventListener('click', () => {
+      this.setState(this.prevState === 'menu' ? 'menu' : 'menu');
+      this.refreshMenu();
+    });
+    $('volRange').addEventListener('input', (e) => {
+      store.volume = Number(e.target.value) / 100;
+      writeSave();
+      if (this.audio.master) this.audio.master.gain.value = store.volume * 0.9;
+    });
+    $('sensRange').addEventListener('input', (e) => {
+      store.sensitivity = Number(e.target.value) / 100;
+      writeSave();
+      this.player.sensitivity = 0.85 + store.sensitivity * 0.5;
+    });
+    $('qualitySeg').addEventListener('click', (e) => {
+      const q = e.target.dataset && e.target.dataset.q;
+      if (!q) return;
+      [...$('qualitySeg').children].forEach((b) => b.classList.toggle('on', b === e.target));
+      this.setQuality(q);
+    });
+    $('langSeg').addEventListener('click', (e) => {
+      const l = e.target.dataset && e.target.dataset.l;
+      if (!l) return;
+      [...$('langSeg').children].forEach((b) => b.classList.toggle('on', b === e.target));
+      this.setLanguage(l);
+    });
+    $('langBtn').addEventListener('click', () => this.setLanguage(store.lang === 'ar' ? 'en' : 'ar'));
+    $('creditsBtn').addEventListener('click', () => $('credits').classList.remove('hidden'));
+    $('closeCredits').addEventListener('click', () => $('credits').classList.add('hidden'));
+
+    $('intro').addEventListener('click', () => this.nextIntro());
+    $('tabCos').addEventListener('click', () => this.renderLobbyPanel('cos'));
+    $('tabShop').addEventListener('click', () => this.renderLobbyPanel('shop'));
+    $('readyBtn').addEventListener('click', () => this.readyUp());
+
+    $('nextCycleBtn').addEventListener('click', () => this.showEnding());
+    $('endNextBtn').addEventListener('click', () => this.nextCycle());
+    $('endAgainBtn').addEventListener('click', () => this.startRun('', 1));
+    $('endMenuBtn').addEventListener('click', () => this.quitToMenu());
+    $('deadRetry').addEventListener('click', () => {
+      this.beginLevel();
+    });
+    $('resumeBtn').addEventListener('click', () => this.resume());
+    $('quitBtn').addEventListener('click', () => this.quitToMenu());
+
+    $('scene').addEventListener('click', () => { if (this.state === 'level') this.requestLock(); });
+    document.addEventListener('pointerlockchange', () => {
+      this.player.locked = document.pointerLockElement === $('scene');
+      if (!this.player.locked && this.state === 'level' && !NOLOCK) this.pause();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (this.state === 'intro') { this.nextIntro(); return; }
+      if (e.code === 'Escape') {
+        if (this.state === 'level') this.pause();
+        else if (this.state === 'paused') this.resume();
+      }
+      if (this.state === 'level' && e.code === 'KeyQ') this.useDecoy();
+    });
+
+    // footsteps feed the noise ring the monsters listen to
+    this.player.onStep((hard) => {
+      if (this.state !== 'level') return;
+      const quiet = hasPerm('soles') ? 0.65 : 1;
+      const loud = hasPerm('squeaky') ? 1.5 : 1;
+      this.noise = {
+        x: this.player.pos.x,
+        z: this.player.pos.z,
+        ttl: 1.2,
+        radius: 9 * quiet * loud * (hard ? 1.4 : 1),
+      };
+    });
+  }
+}

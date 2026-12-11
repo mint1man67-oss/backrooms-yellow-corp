@@ -1,0 +1,16 @@
+{
+  "note": "Every third-party asset shipped with the game, with source and licence. Generated and kept in sync by hand when an asset is added.",
+  "assets": [
+    { "name": "three.js r160 (module build)", "author": "three.js authors", "source": "https://threejs.org/", "license": "MIT", "files": ["vendor/three.module.js"] },
+    { "name": "three.js EffectComposer / RenderPass / ShaderPass / OutputPass", "author": "three.js authors", "source": "https://github.com/mrdoob/three.js/tree/dev/examples/jsm/postprocessing", "license": "MIT", "files": ["vendor/postprocessing/", "vendor/shaders/"] },
+    { "name": "Liminal Spaces Kit props (vending machine, desk, doorway, exit signs, filing cabinet, pipe run, troffer light)", "author": "3dassets.dev", "source": "https://3dassets.dev/", "license": "CC0 1.0", "files": ["assets/models/props/"] },
+    { "name": "Ambient, foley and sting audio (17 ogg files)", "author": "generated for this project (numpy/scipy)", "source": "local", "license": "original work, CC0", "files": ["assets/audio/"] },
+    { "name": "Wall, carpet, ceiling and concrete textures", "author": "ambientCG", "source": "https://ambientcg.com/", "license": "CC0 1.0", "files": ["assets/textures/"] },
+    { "name": "Infected monsters (office clerk, crawler, screamer, multi-limbed, fused pair)", "author": "3dassets.dev undead horde and infected variants pack", "source": "https://3dassets.dev/packs/undead-horde-and-infected-variants", "license": "CC0 1.0", "files": ["assets/characters/monsters/"] },
+    { "name": "Businessman, rigged with walk and run clips", "author": "grab3d.com", "source": "https://grab3d.com/models/characters/businessman/", "license": "CC0 1.0", "files": ["assets/characters/humans/businessman_rigged_walk_run.glb"] },
+    { "name": "Yellow hazmat suit and low-poly yellow worker", "author": "mint.gg", "source": "https://mint.gg/free-3d-models/", "license": "CC0 1.0", "files": ["assets/characters/workers/"] },
+    { "name": "Intercom voice, 24 recorded lines (Egyptian Arabic, manager voice)", "author": "recorded for this project", "source": "local", "license": "original work", "files": ["assets/pa/"] },
+    { "name": "Company logo, app icons and social card", "author": "made for this project", "source": "local", "license": "original work", "files": ["logo-ar-short.svg", "favicon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon-180.png", "og-ar-short-1200x630.png"] },
+    { "name": "Cairo and Tajawal fonts", "author": "Google Fonts", "source": "https://fonts.google.com/", "license": "SIL Open Font License 1.1", "files": ["loaded from fonts.googleapis.com at runtime"] }
+  ]
+}

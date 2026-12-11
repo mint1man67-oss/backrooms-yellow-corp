@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="شركة يلو كورب"><rect x="0" y="0" width="128" height="128" rx="0" fill="#0C0C0A"/><g transform="translate(14,14) scale(0.5)"><g>
+  <rect x="10" y="26" width="180" height="148" rx="8" fill="#0C0C0A"/>
+  <rect x="22" y="38" width="156" height="124" fill="none" stroke="#F2D91C" stroke-width="8"/>
+  <rect x="42" y="52" width="116" height="96" fill="none" stroke="#F2D91C" stroke-width="6" opacity="0.8"/>
+  <rect x="60" y="65" width="80" height="70" fill="none" stroke="#F2D91C" stroke-width="4.5" opacity="0.62"/>
+  <rect x="76" y="76" width="48" height="48" fill="none" stroke="#F2D91C" stroke-width="3.5" opacity="0.45"/>
+  <rect x="88" y="86" width="24" height="32" fill="#F2D91C"/>
+  <rect x="92" y="89" width="16" height="29" fill="#0C0C0A"/>
+  <rect x="88" y="120" width="24" height="3.5" fill="#FFF06A"/>
+  <path d="M22 162 L88 121 M178 162 L112 121" stroke="#F2D91C" stroke-width="3" opacity="0.28" fill="none"/>
+</g></g></svg>

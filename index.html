@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0b0b09" />
+<title>شركة يلو كورب — The Backrooms</title>
+<meta name="description" content="لعبة رعب من منظور الشخص الأول في ممرات شركة يلو كورب. اجمع حصتك، اهرب من الكائنات، ومتقراش العقد كله." />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="alternate icon" type="image/svg+xml" href="favicon-square.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="شركة يلو كورب" />
+<meta property="og:description" content="لعبة رعب في ممرات الشركة. حصتك اليومية مستنياك." />
+<meta property="og:image" content="og-ar-short-1200x630.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="شركة يلو كورب" />
+<meta name="twitter:description" content="لعبة رعب في ممرات الشركة." />
+<meta name="twitter:image" content="og-ar-short-1200x630.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Tajawal:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<!-- ---------------- loading ---------------- -->
+<div id="loading" class="screen center">
+  <img id="loadLogo" class="menuLogo hidden" src="logo-ar-short.svg" alt="شركة يلو كورب" />
+  <div class="brand">THE BACKROOMS</div>
+  <div class="bar"><i id="loadBar"></i></div>
+  <div class="small" id="loadText">0%</div>
+</div>
+
+<!-- ---------------- main menu ---------------- -->
+<div id="menu" class="screen hidden">
+  <div class="menuCard">
+    <img id="menuLogo" class="menuLogo hidden" src="logo-ar-short.svg" alt="شركة يلو كورب" />
+    <h1 class="brand" data-i18n="app.title">THE BACKROOMS</h1>
+    <p class="tagline" data-i18n="app.tagline" data-vars='{"company":"Yellow Corp"}'>An internal safety briefing</p>
+
+    <div class="seedRow">
+      <label for="seedInput" data-i18n="menu.seed">Seed</label>
+      <input id="seedInput" type="text" inputmode="numeric" data-i18n-ph="menu.seedPlaceholder" placeholder="random" />
+      <button id="seedDice" class="ghost" title="random seed">⟳</button>
+    </div>
+    <p class="hint" data-i18n="menu.seedHint"></p>
+
+    <div class="segRow diffRow">
+      <span data-i18n="menu.difficulty">Difficulty</span>
+      <div class="seg" id="diffSeg">
+        <button data-d="easy" data-i18n="diff.easy">Easy</button>
+        <button data-d="normal" class="on" data-i18n="diff.normal">Normal</button>
+        <button data-d="nightmare" data-i18n="diff.nightmare">Nightmare</button>
+      </div>
+    </div>
+
+    <button id="playBtn" class="primary big" data-i18n="menu.play">Play</button>
+    <div class="row2">
+      <button id="settingsBtn" class="ghost" data-i18n="menu.settings">Settings</button>
+      <button id="creditsBtn" class="ghost" data-i18n="menu.credits">Credits</button>
+    </div>
+    <div class="row2">
+      <button id="journalBtn" class="ghost" data-i18n="menu.journal">Journal</button>
+      <button id="achBtn" class="ghost" data-i18n="menu.achievements">Achievements</button>
+    </div>
+    <p class="small best" id="bestLine"></p>
+    <p class="small langRow">
+      <button id="langBtn" class="ghost tiny">العربية / EN</button>
+    </p>
+  </div>
+</div>
+
+<!-- ---------------- settings ---------------- -->
+<div id="settings" class="screen hidden center">
+  <div class="panel">
+    <h2 data-i18n="settings.title">Settings</h2>
+    <label class="slider">
+      <span data-i18n="settings.volume">Volume</span>
+      <input id="volRange" type="range" min="0" max="100" value="80" />
+    </label>
+    <label class="slider">
+      <span data-i18n="settings.sensitivity">Mouse sensitivity</span>
+      <input id="sensRange" type="range" min="20" max="250" value="100" />
+    </label>
+    <div class="segRow">
+      <span data-i18n="settings.quality">Quality</span>
+      <div class="seg" id="qualitySeg">
+        <button data-q="auto" class="on" data-i18n="quality.auto">Auto</button>
+        <button data-q="high" data-i18n="quality.high">High</button>
+        <button data-q="low" data-i18n="quality.low">Low</button>
+      </div>
+    </div>
+    <div class="segRow">
+      <span data-i18n="settings.language">Language</span>
+      <div class="seg" id="langSeg">
+        <button data-l="en">English</button>
+        <button data-l="ar">العربية</button>
+      </div>
+    </div>
+    <div class="segRow">
+      <span data-i18n="settings.effects">Camera effects</span>
+      <div class="seg" id="fxSeg">
+        <button data-fx="full" class="on" data-i18n="fx.full">Full</button>
+        <button data-fx="reduced" data-i18n="fx.reduced">Reduced</button>
+        <button data-fx="off" data-i18n="fx.off">Off</button>
+      </div>
+    </div>
+    <button id="settingsClose" class="primary" data-i18n="settings.close">Back</button>
+  </div>
+</div>
+
+<!-- ---------------- intro ---------------- -->
+<div id="intro" class="screen hidden center">
+  <div class="introCard">
+    <p id="introText" class="introText"></p>
+    <p class="small skip" data-i18n="intro.skip"></p>
+  </div>
+</div>
+
+<!-- ---------------- lobby ---------------- -->
+<div id="lobby" class="screen hidden">
+  <header class="topBar">
+    <div>
+      <div class="lobbyTitle" data-i18n="lobby.title">Waiting room</div>
+      <div class="small" id="lobbyProgress"></div>
+    </div>
+    <div class="money" id="moneyLine"></div>
+  </header>
+
+  <div id="intercom" class="intercom hidden"><span class="paIcon">PA</span><span id="intercomText"></span></div>
+
+  <div class="lobbyPanel">
+    <div class="tabs">
+      <button id="tabCos" class="tab on" data-i18n="lobby.customize">Appearance</button>
+      <button id="tabShop" class="tab" data-i18n="lobby.shop">Shop</button>
+    </div>
+    <div id="lobbyBody" class="lobbyBody"></div>
+  </div>
+
+  <footer class="lobbyFoot">
+    <div class="lobbyExtra">
+      <button id="terminalBtn" class="ghost tiny" data-i18n="lobby.terminal">Terminal</button>
+      <button id="journalBtnLobby" class="ghost tiny" data-i18n="menu.journal">Journal</button>
+      <button id="boxBtn" class="ghost tiny" data-i18n="lobby.box">Mystery box</button>
+    </div>
+    <div class="small" id="readyHint" data-i18n="lobby.waiting"></div>
+    <button id="readyBtn" class="primary big" data-i18n="lobby.ready">READY</button>
+  </footer>
+</div>
+
+<!-- ---------------- HUD ---------------- -->
+<div id="hud" class="hidden">
+  <div class="hudTop">
+    <div class="hudLeft">
+      <div class="hudCycle" id="hudCycle"></div>
+      <div class="hudLevel" id="hudLevel"></div>
+    </div>
+    <div class="hudCenter">
+      <div class="phase" id="phaseLine">SAFE</div>
+      <div class="timer" id="phaseTimer"></div>
+    </div>
+    <div class="hudRight">
+      <div class="points" id="pointLine"></div>
+      <div class="small" id="itemLine"></div>
+      <div class="small keyLine hidden" id="keyLine" data-i18n="hud.key">KEY</div>
+    </div>
+  </div>
+  <div class="hudBottom">
+    <div class="meter"><span data-i18n="hud.stamina">Stamina</span><div class="meterBar"><i id="staminaBar"></i></div></div>
+    <div class="meter"><span data-i18n="hud.light">Light</span><div class="meterBar"><i id="batteryBar"></i></div></div>
+  </div>
+  <div id="exitHint" class="exitHint hidden" data-i18n="hud.exitHint">The exit is this way</div>
+  <canvas id="minimap" class="minimap hidden" width="220" height="220"></canvas>
+  <div id="hideMask" class="hidden"></div>
+  <div id="hidePrompt" class="hidePrompt hidden"></div>
+  <div id="fxOverlay" class="fxOverlay"></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- ---------------- level title card ---------------- -->
+<div id="titlecard" class="hidden">
+  <div class="tcName" id="tcName"></div>
+  <div class="tcQuota" id="tcQuota"></div>
+</div>
+
+<!-- ---------------- cycle results ---------------- -->
+<div id="results" class="screen hidden center">
+  <div class="panel">
+    <h2 id="resTitle"></h2>
+    <p class="small" data-i18n="results.subtitle"></p>
+    <div class="statGrid">
+      <div><span data-i18n="results.collected">Items collected</span><b id="resItems">0</b></div>
+      <div><span data-i18n="results.value">Loot value</span><b id="resValue">0</b></div>
+      <div><span data-i18n="results.completion">Completion</span><b id="resPct">0%</b></div>
+      <div><span data-i18n="results.multiplier">Multiplier</span><b id="resMult">x1</b></div>
+      <div class="wide"><span data-i18n="results.bonus">Bonus coins</span><b id="resBonus">0</b></div>
+      <div class="wide"><span data-i18n="results.total">New balance</span><b id="resTotal">0</b></div>
+    </div>
+    <div id="perfectBadge" class="badge hidden" data-i18n="results.perfect">PERFECT RUN</div>
+    <button id="nextCycleBtn" class="primary big" data-i18n="results.next">Continue to the next cycle</button>
+  </div>
+</div>
+
+<!-- ---------------- ending ---------------- -->
+<div id="ending" class="screen hidden center">
+  <div class="panel">
+    <h2 id="endTitle"></h2>
+    <p id="endBody"></p>
+    <p class="small" id="endStats"></p>
+    <div class="row2">
+      <button id="endNextBtn" class="primary hidden" data-i18n="ending.nextCycle">Continue</button>
+      <button id="endAgainBtn" class="primary" data-i18n="ending.tryAgain">Try again</button>
+      <button id="endMenuBtn" class="ghost" data-i18n="ending.menu">Back to menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------------- caught ---------------- -->
+<div id="dead" class="screen hidden center">
+  <div class="panel">
+    <h2 data-i18n="dead.title">You were caught</h2>
+    <p data-i18n="dead.body"></p>
+    <button id="deadRetry" class="primary" data-i18n="dead.retry">Restart this cycle</button>
+  </div>
+</div>
+
+<!-- ---------------- pause ---------------- -->
+<div id="pause" class="screen hidden center">
+  <div class="panel">
+    <h2 data-i18n="pause.title">Paused</h2>
+    <button id="resumeBtn" class="primary" data-i18n="pause.resume">Resume</button>
+    <button id="quitBtn" class="ghost" data-i18n="pause.quit">Quit to menu</button>
+  </div>
+</div>
+
+<!-- ---------------- credits ---------------- -->
+<div id="credits" class="screen hidden center">
+  <div class="panel scroll">
+    <img id="creditLogo" class="menuLogo hidden" src="logo-ar-short.svg" alt="شركة يلو كورب" />
+    <h2 data-i18n="credits.title">Credits &amp; licenses</h2>
+    <div id="creditList"></div>
+    <button id="closeCredits" class="primary" data-i18n="credits.close">Close</button>
+  </div>
+</div>
+
+<div id="overlay" class="screen hidden center">
+  <div class="panel scroll">
+    <h2 id="overlayTitle"></h2>
+    <div id="overlayBody"></div>
+    <button id="overlayClose" class="primary" data-i18n="common.back">Back</button>
+  </div>
+</div>
+
+<div id="noteCard" class="screen hidden center">
+  <div class="panel paper">
+    <h2 id="noteTitle"></h2>
+    <p id="noteText"></p>
+    <button id="noteClose" class="primary" data-i18n="common.continue">Continue</button>
+  </div>
+</div>
+
+<div id="boxReveal" class="screen hidden center">
+  <div class="panel center">
+    <h2 data-i18n="lobby.box">Mystery box</h2>
+    <div id="boxRoll" class="boxRoll">?</div>
+    <p id="boxResult"></p>
+    <button id="boxClose" class="primary" data-i18n="common.continue">Continue</button>
+  </div>
+</div>
+
+<div id="achToast" class="achToast hidden"></div>
+
+<div id="fatal" class="hidden"><b>Error</b><p id="fatalText"></p></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

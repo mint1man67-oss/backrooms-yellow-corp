@@ -1,0 +1,222 @@
+{
+  "voice": "Algenib (greedy corporate boss, Egyptian Arabic)",
+  "count": 24,
+  "clips": [
+    {
+      "id": "pa-01",
+      "file": "pa-01.ogg",
+      "text": "أهلاً وسهلاً بيكم في شركة يلو كورب. يوم سعيد، وشغل سعيد.",
+      "level_min": 1,
+      "level_max": 6,
+      "mood": "friendly",
+      "duration_s": 7.28
+    },
+    {
+      "id": "pa-02",
+      "file": "pa-02.ogg",
+      "text": "تذكير ودي: الشركة غير مسؤولة عن أي فقدان لأطراف.",
+      "level_min": 1,
+      "level_max": 7,
+      "mood": "friendly",
+      "duration_s": 7.28
+    },
+    {
+      "id": "pa-03",
+      "file": "pa-03.ogg",
+      "text": "ننصح بعدم النظر للكائنات. هي حساسة.",
+      "level_min": 1,
+      "level_max": 8,
+      "mood": "friendly",
+      "duration_s": 6.56
+    },
+    {
+      "id": "pa-04",
+      "file": "pa-04.ogg",
+      "text": "تم خصم ثمن الكشاف من راتبكم. شكراً لتفهمكم.",
+      "level_min": 1,
+      "level_max": 9,
+      "mood": "friendly",
+      "duration_s": 5.72
+    },
+    {
+      "id": "pa-05",
+      "file": "pa-05.ogg",
+      "text": "الموظف المثالي بيبتسم. حتى لو مش لاقي الباب.",
+      "level_min": 2,
+      "level_max": 10,
+      "mood": "friendly",
+      "duration_s": 7.16
+    },
+    {
+      "id": "pa-06",
+      "file": "pa-06.ogg",
+      "text": "لو سمعت خطوات وراك، هي غالباً زميلك. غالباً.",
+      "level_min": 3,
+      "level_max": 11,
+      "mood": "friendly",
+      "duration_s": 7.24
+    },
+    {
+      "id": "pa-07",
+      "file": "pa-07.ogg",
+      "text": "الإضاءة هنا موفرة للطاقة. لو انطفت، دي ميزة.",
+      "level_min": 4,
+      "level_max": 12,
+      "mood": "friendly",
+      "duration_s": 6.56
+    },
+    {
+      "id": "pa-08",
+      "file": "pa-08.ogg",
+      "text": "ممنوع الجري في الممرات. إلا لو السبب مقنع.",
+      "level_min": 5,
+      "level_max": 13,
+      "mood": "friendly",
+      "duration_s": 5.76
+    },
+    {
+      "id": "pa-09",
+      "file": "pa-09.ogg",
+      "text": "باب الخروج موجود. مكانه سر تجاري.",
+      "level_min": 6,
+      "level_max": 14,
+      "mood": "uneasy",
+      "duration_s": 5.44
+    },
+    {
+      "id": "pa-10",
+      "file": "pa-10.ogg",
+      "text": "شكراً لالتزامكم. التزامكم غير مدفوع.",
+      "level_min": 7,
+      "level_max": 15,
+      "mood": "uneasy",
+      "duration_s": 6.04
+    },
+    {
+      "id": "pa-11",
+      "file": "pa-11.ogg",
+      "text": "الزملاء اللي مش رجعوا النهاردة، بنشكرهم على وقتهم.",
+      "level_min": 8,
+      "level_max": 16,
+      "mood": "uneasy",
+      "duration_s": 5.76
+    },
+    {
+      "id": "pa-12",
+      "file": "pa-12.ogg",
+      "text": "تذكير: وقت الاستراحة خمس ثواني.",
+      "level_min": 9,
+      "level_max": 17,
+      "mood": "uneasy",
+      "duration_s": 5.72
+    },
+    {
+      "id": "pa-13",
+      "file": "pa-13.ogg",
+      "text": "لو لقيت حاجة غريبة، متلمسهاش. لو لمستها، متقولش.",
+      "level_min": 10,
+      "level_max": 18,
+      "mood": "uneasy",
+      "duration_s": 8.04
+    },
+    {
+      "id": "pa-14",
+      "file": "pa-14.ogg",
+      "text": "الشركة بتستثمر فيكم. حرفياً. أنتم أصول.",
+      "level_min": 11,
+      "level_max": 19,
+      "mood": "uneasy",
+      "duration_s": 7.44
+    },
+    {
+      "id": "pa-15",
+      "file": "pa-15.ogg",
+      "text": "مكافأة الأداء العالي: المزيد من العمل.",
+      "level_min": 12,
+      "level_max": 20,
+      "mood": "uneasy",
+      "duration_s": 6.96
+    },
+    {
+      "id": "pa-16",
+      "file": "pa-16.ogg",
+      "text": "الصمت في الممرات دليل على الاحترافية.",
+      "level_min": 13,
+      "level_max": 21,
+      "mood": "uneasy",
+      "duration_s": 5.2
+    },
+    {
+      "id": "pa-17",
+      "file": "pa-17.ogg",
+      "text": "ممنوع الكلام مع الكائنات. حتى لو بدأوا هما.",
+      "level_min": 14,
+      "level_max": 22,
+      "mood": "creepy",
+      "duration_s": 5.6
+    },
+    {
+      "id": "pa-18",
+      "file": "pa-18.ogg",
+      "text": "النور الأخضر معناه الأمان. تقريباً.",
+      "level_min": 15,
+      "level_max": 23,
+      "mood": "creepy",
+      "duration_s": 4.32
+    },
+    {
+      "id": "pa-19",
+      "file": "pa-19.ogg",
+      "text": "حافظ على ابتسامتك. الكاميرات مش شغالة، بس برضه.",
+      "level_min": 16,
+      "level_max": 24,
+      "mood": "creepy",
+      "duration_s": 5.4
+    },
+    {
+      "id": "pa-20",
+      "file": "pa-20.ogg",
+      "text": "لو ضعت، افتكر إن الشركة معاك. في الروح.",
+      "level_min": 17,
+      "level_max": 25,
+      "mood": "creepy",
+      "duration_s": 5.92
+    },
+    {
+      "id": "pa-21",
+      "file": "pa-21.ogg",
+      "text": "الشكوى ممنوعة. الاقتراحات مرحّب بها لو مفيدة للشركة.",
+      "level_min": 18,
+      "level_max": 26,
+      "mood": "creepy",
+      "duration_s": 6.64
+    },
+    {
+      "id": "pa-22",
+      "file": "pa-22.ogg",
+      "text": "كل خطوة بتقربك من المكافأة. أو من حاجة تانية.",
+      "level_min": 19,
+      "level_max": 27,
+      "mood": "creepy",
+      "duration_s": 5.68
+    },
+    {
+      "id": "pa-23",
+      "file": "pa-23.ogg",
+      "text": "إحنا عيلة واحدة. والعيلة بتتخلى أحياناً.",
+      "level_min": 20,
+      "level_max": 28,
+      "mood": "creepy",
+      "duration_s": 5.6
+    },
+    {
+      "id": "pa-24",
+      "file": "pa-24.ogg",
+      "text": "شكراً لخدمتكم. خدمتكم مستمرة.",
+      "level_min": 21,
+      "level_max": 29,
+      "mood": "creepy",
+      "duration_s": 4.96
+    }
+  ]
+}
