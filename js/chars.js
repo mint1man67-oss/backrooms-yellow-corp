@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();
@@ -25,7 +26,7 @@ export function loadModel(path) {
 
 // monster type -> model file + the height it should stand at (metres)
 export const MONSTER_MODEL = {
-  watcher: { path: 'monsters/walker-office-clerk.glb', h: 1.78 },
+  watcher: { path: 'monsters3/Zombie_Basic.glb', h: 1.72 },
   sound_stalker: { path: 'monsters/crawler-infected.glb', h: 0.85 },
   exit_mimic: { path: 'monsters/screamer-infected.glb', h: 1.72 },
   water_lurker: { path: 'monsters/crawler-infected.glb', h: 0.8 },
@@ -39,7 +40,7 @@ export async function dressMonster(monster) {
   if (!spec || !monster.body) return false;
   const gltf = await loadModel(spec.path);
   if (!gltf || monster.disposed) return false;
-  const root = gltf.scene.clone(true);
+  const root = cloneSkinned(gltf.scene);   // skinned models need SkeletonUtils, a plain clone loses the bones
   const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
   root.scale.setScalar(spec.h / (size.y || spec.h));
   const b2 = new THREE.Box3().setFromObject(root);
@@ -61,7 +62,7 @@ export const WORKERS = {
 export async function addWorker(parent, x, z, yaw = 0, kind = 'hazmat') {
   const gltf = await loadModel(WORKERS[kind] || WORKERS.hazmat);
   if (!gltf || !parent) return null;
-  const root = gltf.scene.clone(true);
+  const root = cloneSkinned(gltf.scene);
   const box = new THREE.Box3().setFromObject(root);
   root.position.set(x, -box.min.y, z);          // these models are centred, not footed
   root.rotation.y = yaw;

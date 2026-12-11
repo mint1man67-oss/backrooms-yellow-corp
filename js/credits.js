@@ -19,6 +19,12 @@ export const CREDITS = [
   {
     group: { en: 'Characters & monsters', ar: 'الشخصيات والكائنات' },
     items: [
+      { name: 'Zombie characters (the Watcher) — Zombie Apocalypse Kit',
+        author: 'Quaternius', licence: 'CC0 1.0',
+        url: 'https://quaternius.com/packs/zombieapocalypsekit.html' },
+      { name: 'Forest Stalker (the Watcher) — FPS Survival Forest Outpost',
+        author: '3dassets.dev', licence: 'CC0 1.0',
+        url: 'https://3dassets.dev/assets/fps-survival-forest-outpost-creature-stalker-ec567238' },
       { name: 'Infected monsters: office clerk, crawler, screamer, multi-limbed, fused pair',
         author: '3dassets.dev — undead horde and infected variants pack',
         licence: 'CC0 1.0', url: 'https://3dassets.dev/packs/undead-horde-and-infected-variants' },

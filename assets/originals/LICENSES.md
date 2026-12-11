@@ -48,3 +48,30 @@ Each one is at `https://polyhaven.com/a/<id>`.
 The Liminal Spaces Kit props (`assets/models/props/`), the character models
 (`assets/models/*.glb`) and the audio in `assets/audio/` come from the earlier
 free packs; their licences are recorded in `CREDITS.txt` and `assets-credits.json`.
+
+## Character and monster models
+
+All CC0, downloaded as glTF and re-packed to `.glb` with the texture embedded,
+so the game loads one file per monster.
+
+### Quaternius — Zombie Apocalypse Kit (CC0, public domain)
+
+Pack page: https://quaternius.com/packs/zombieapocalypsekit.html
+Licence: CC0 1.0 (the pack page states free for personal and commercial use).
+
+The pack's own Google Drive mirror is rate-limited, so the file was taken from a
+public mirror of the same pack and its licence re-checked against the pack page:
+
+| game file | source file | mirror |
+|---|---|---|
+| `assets/characters/monsters3/Zombie_Basic.glb` | Zombie_Basic.gltf + Zombie_Basic_Zombie_Atlas.png | https://github.com/ruiguitos/horde-breaker/tree/master/assets/models/quaternius_zombie_apocalypse |
+
+Untouched originals: `assets/originals/models/zombie-kit/`.
+
+### 3dassets.dev — FPS Survival Forest Outpost (CC0, public domain)
+
+| game file | source | size |
+|---|---|---|
+| `assets/characters/br/Forest_Stalker.glb` | https://3dassets.dev/assets/fps-survival-forest-outpost-creature-stalker-ec567238 | 222 KB |
+
+Rigged ("Jointed") glTF with material colours, no texture maps. Used as the Watcher.
