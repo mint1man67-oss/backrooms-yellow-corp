@@ -137,10 +137,6 @@ export const SHOP = [
 
 export const SHOP_BY_ID = Object.fromEntries(SHOP.map((i) => [i.id, i]));
 
-export function ownsItem(id) {
-  return !!store.owned[id] || !!store.perms[id];
-}
-
 export function canBuy(item) {
   if (item.kind === 'permanent' && store.perms[item.id]) return false;
   if (item.kind === 'cosmetic' && store.perms[item.id]) return false;

@@ -131,9 +131,3 @@ export function noteBest(cycle, level) {
     writeSave();
   }
 }
-
-export function resetSave() {
-  for (const k in store) delete store[k];
-  merge(store, JSON.parse(JSON.stringify(DEFAULT_STATE)));
-  writeSave();
-}

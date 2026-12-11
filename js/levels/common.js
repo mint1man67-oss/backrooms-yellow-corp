@@ -284,8 +284,3 @@ export function ensureSolvable(l) {
   closeBorder(l);
   return l;
 }
-
-/** Random cell that is inside the grid (with a 1-cell margin). */
-export function randomCell(l, rng) {
-  return { x: rng.int(1, l.W - 2), z: rng.int(1, l.H - 2) };
-}

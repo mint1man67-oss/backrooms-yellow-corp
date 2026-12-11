@@ -12,9 +12,6 @@ let audio = null;
 let lastId = null;
 let enabled = true;
 
-export function setPAVoiceEnabled(on) { enabled = !!on; if (!enabled && audio) audio.pause(); }
-export function isPAVoiceEnabled() { return enabled; }
-
 export async function loadPAVoice() {
   if (manifest) return manifest;
   try {
@@ -61,8 +58,4 @@ export function playPA(level) {
     if (p && p.catch) p.catch(() => {});   // التشغيل التلقائي اتمنع: الترجمة لسه بتظهر
   } catch (e) { /* audio is optional */ }
   return clip;
-}
-
-export function stopPA() {
-  if (audio) { audio.pause(); audio.currentTime = 0; }
 }
