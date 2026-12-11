@@ -26,12 +26,12 @@ export function loadModel(path) {
 
 // monster type -> model file + the height it should stand at (metres)
 export const MONSTER_MODEL = {
-  watcher: { path: 'monsters3/Zombie_Basic.glb', h: 1.72 },
-  sound_stalker: { path: 'monsters/crawler-infected.glb', h: 0.85 },
-  exit_mimic: { path: 'monsters/screamer-infected.glb', h: 1.72 },
-  water_lurker: { path: 'monsters/crawler-infected.glb', h: 0.8 },
-  light_moth: { path: 'monsters/screamer-infected.glb', h: 1.7 },
-  heavy_brute: { path: 'monsters/multi-limbed-horror.glb', h: 2.05 },
+  watcher: { path: 'br/Forest_Stalker.glb', h: 2.06 },
+  sound_stalker: { path: 'br2/Infected_Runner.glb', h: 1.62 },
+  exit_mimic: { path: 'br2/Zombie_Basic.glb', h: 1.74 },
+  water_lurker: { path: 'br2/Zombie_Chubby.glb', h: 1.45 },
+  light_moth: { path: 'br2/Flying_Ghost_Skull.glb', h: 1.5 },
+  heavy_brute: { path: 'br2/Big_Orc.glb', h: 2.1 },
 };
 
 /** Swap a monster's placeholder boxes for its model, once it is loaded. */
@@ -45,7 +45,19 @@ export async function dressMonster(monster) {
   root.scale.setScalar(spec.h / (size.y || spec.h));
   const b2 = new THREE.Box3().setFromObject(root);
   root.position.y -= b2.min.y;                     // feet on the floor
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false; o.receiveShadow = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mat of mats) {
+      if (!mat || mat.userData.darkened) continue;
+      mat.userData.darkened = true;
+      if (mat.color) mat.color.multiplyScalar(0.42);   // the corridors are bright yellow
+      if ('roughness' in mat) mat.roughness = Math.min(1, (mat.roughness ?? 0.8) + 0.15);
+      if ('metalness' in mat) mat.metalness = 0;
+      mat.needsUpdate = true;
+    }
+  });
   monster.body.visible = false;
   monster.group.add(root);
   monster.model = root;
