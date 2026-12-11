@@ -314,7 +314,18 @@ func _build_level() -> void:
 	add_child(world)
 	world.generate(lvl, run_seed + level_index * 1013)
 
+	# pick a spawn cell with some room around it, so you never open the game
+	# nose-first into a wall
 	var spawn_cell := Vector2i(1, 1)
+	var best_open := -1
+	for i in range(14):
+		var c: Vector2i = world.random_cell(Vector2i(1, 1), 0)
+		var run := 0
+		for side in [1, 2, 4, 8]:
+			run = maxi(run, int(world.open_run(c.x, c.y, side)))
+		if run > best_open:
+			best_open = run
+			spawn_cell = c
 	player = PlayerScript.new()
 	player.name = "Player"
 	add_child(player)
