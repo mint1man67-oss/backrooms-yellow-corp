@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
-// levels/garage.js — Generator 5: parking garage / service tunnels.
-// A regular grid of concrete columns with wide aisles between them,
-// pipes running along a low ceiling.
+// levels/garage.js — المولّد ٥: جراج / أنفاق خدمات.
+// شبكة منتظمة من أعمدة خرسانة و بينها ممرات واسعة، و مواسير ماشية تحت
+// سقف واطي.
 // ------------------------------------------------------------------
 
 import {
@@ -14,7 +14,7 @@ export function generate(rng, index, size) {
     generator: 'garage', index, pipes: true, ceilingHeight: 2.6,
   });
 
-  // everything open, then columns on a grid
+  // كله مفتوح، بعدها أعمدة على شبكة
   for (let z = 1; z < H - 1; z++) {
     for (let x = 1; x < W - 1; x++) {
       if (x < W - 2) openEdge(level, x, z, 'E');
@@ -25,8 +25,8 @@ export function generate(rng, index, size) {
   const step = rng.int(3, 4);
   for (let z = 2; z < H - 2; z += step) {
     for (let x = 2; x < W - 2; x += step) {
-      if (x <= 4 && z <= 4) continue;      // keep the spawn area open
-      if (rng.chance(0.12)) continue;      // a few missing columns
+      if (x <= 4 && z <= 4) continue;      // نسيب مكان البداية فاضي
+      if (rng.chance(0.12)) continue;      // كام عمود ناقص
       closeEdge(level, x, z, 'E');
       closeEdge(level, x, z, 'W');
       closeEdge(level, x, z, 'S');
@@ -34,7 +34,7 @@ export function generate(rng, index, size) {
     }
   }
 
-  // long dividing walls with gaps, like a ramp divider
+  // حيطان فاصلة طويلة فيها فتحات، زي فاصل المنحدر
   for (let i = 0; i < Math.floor(W / 4); i++) {
     const z = rng.int(1, H - 2);
     const x0 = rng.int(1, W - 6);

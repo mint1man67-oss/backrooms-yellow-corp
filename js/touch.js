@@ -1,17 +1,17 @@
 // ------------------------------------------------------------------
-// touch.js — on-screen controls for phones and tablets.
+// touch.js — أزرار على الشاشة للموبايل و التابلت.
 //
-// Desktop plays with WASD, the mouse and Pointer Lock. A touch screen has
-// none of those, so this adds:
+// الكمبيوتر بيلعب بـWASD و الماوس. شاشة اللمس مفيهاش أي حاجة من دول،
+// فالملف ده بيضيف:
 //   - a stick on the bottom left      (drag = walk, push to the edge = run)
 //   - a look area on the right half   (drag = look around)
 //   - buttons for hide, flashlight, decoy and pause
-// It only installs itself when the device reports a coarse pointer, so a
-// mouse user never sees it. Add ?touch=1 to force it on for testing.
+// بيركّب نفسه بس لما الجهاز يقول إنه لمس، فمستخدم الماوس عمره ما يشوفه.
+// ضيف ?touch=1 عشان تجبره في التجربة.
 // ------------------------------------------------------------------
 
-const LOOK_SENS = 0.0032;      // radians per pixel of finger travel
-const STICK_DEAD = 0.12;       // ignore tiny wobble in the middle
+const LOOK_SENS = 0.0032;      // راديان لكل بكسل حركة الصباع
+const STICK_DEAD = 0.12;       // نتجاهل الاهتزاز الصغير في النص
 
 export function isTouchDevice() {
   const forced = new URLSearchParams(location.search).get('touch');
@@ -23,7 +23,7 @@ export function isTouchDevice() {
 
 export function installTouch(game) {
   if (!isTouchDevice()) return null;
-  if (document.getElementById('touchUI')) return null;   // never install twice
+  if (document.getElementById('touchUI')) return null;   // ما يتركّبش مرتين
   const player = game.player;
   document.body.classList.add('touch');
 
@@ -59,7 +59,7 @@ export function installTouch(game) {
     knob.style.transform = `translate(${nx * radius * 0.62}px, ${ny * radius * 0.62}px)`;
     const mag = Math.hypot(nx, ny);
     if (mag < STICK_DEAD) { player.touchMove.f = 0; player.touchMove.s = 0; player.touchSprint = false; return; }
-    // screen up (negative y) is forward
+    // فوق على الشاشة (y سالب) = لقدام
     player.touchMove.f = -ny;
     player.touchMove.s = nx;
     player.touchSprint = mag > 0.86;
@@ -122,7 +122,7 @@ export function installTouch(game) {
     }
   });
 
-  // keep the stick where the thumb is even if the window changes size
+  // العصاية تفضل تحت صباعك حتى لو حجم النافذة اتغير
   window.addEventListener('resize', centre);
   return ui;
 }

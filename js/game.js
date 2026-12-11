@@ -1,8 +1,9 @@
 // ------------------------------------------------------------------
-// game.js — the run: menu, intro, waiting room, levels, cycles, endings.
+// game.js — الرحلة كلها: المنيو، المقدمة، غرفة الانتظار، المراحل، الدورات،
+// و النهايات.
 //
-// One run is cycles of 10 levels. Each cycle uses a theme pack; each
-// level is generated from the run seed, so a seed replays exactly.
+// الرحلة دورات، كل دورة ١٠ مراحل. كل دورة ليها ثيم، و كل مرحلة بتتولد من
+// بذرة الرحلة، فلو دخلت بنفس البذرة هتلاقي نفس المراحل بالظبط.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -75,7 +76,7 @@ export class Game {
     this.tick = 0;
     this.paused = false;
 
-    // v2 systems
+    // أنظمة النسخة التانية
     this.mods = diffMods(store.difficulty);
     this.eventQueue = [];
     this.activeEvent = null;
@@ -98,7 +99,7 @@ export class Game {
   }
 
   // ================================================================
-  // boot
+  // التشغيل الأول
   // ================================================================
   async start() {
     await this.lobby.loadProps();
@@ -111,7 +112,7 @@ export class Game {
     this.refreshMenu();
 
     if (params.has('autostart')) {
-      // debug entry point: ?autostart=1&seed=N&cycle=2&level=4&lobby=1
+      // مدخل تجريبي: ?autostart=1&seed=N&cycle=2&level=4&lobby=1
       this.seedText = params.get('seed') || String((Math.random() * 4294967296) >>> 0);
       this.seed = seedFromText(this.seedText);
       this.cycle = Math.max(1, Number(params.get('cycle') || 1));
@@ -135,7 +136,7 @@ export class Game {
   }
 
   // ================================================================
-  // state
+  // حالة اللعبة و شاشاتها
   // ================================================================
   setState(next) {
     this.state = next;
@@ -161,7 +162,7 @@ export class Game {
   }
 
   // ================================================================
-  // run
+  // بداية الرحلة
   // ================================================================
   startRun(seedText, cycle = 1) {
     this.seedText = (seedText || '').trim();
@@ -191,7 +192,7 @@ export class Game {
       this.audio.flicker();
       return;
     }
-    // second screen ends: black out and land in the waiting room
+    // الشاشة التانية تخلص: نغمّق الشاشة و ننزل غرفة الانتظار
     this.audio.scare();
     setTimeout(() => {
       if (this.state !== 'intro') return;
@@ -228,13 +229,13 @@ export class Game {
     $('readyBtn').textContent = t('lobby.notReady');
     $('readyHint').textContent = t('lobby.waiting');
     this.audio.flicker();
-    // door opens, then we walk through
+    // الباب يفتح، و بعدها بنعدي منه
     this.doorOpening = 0;
     setTimeout(() => this.beginLevel(), 900);
   }
 
   // ================================================================
-  // levels
+  // المراحل
   // ================================================================
   beginLevel() {
     const levelNumber = this.levelIndex + 1;
@@ -286,7 +287,7 @@ export class Game {
     this.audio.setTheme(level.theme);
     this.world.preloadAround(this.player.pos);
 
-    // loot + monsters + notes + hiding spots
+    // الحاجات + الوحوش + الورق + أماكن الاختباء
     this.loot.spawn(level, rng, this.diff.items, this.diff.itemScale || 1);
     this.placeMonsters(level);
     this.placeNotes(level, rng);
@@ -302,7 +303,7 @@ export class Game {
     this.hideSpot = null;
     this.cleanLevel = true;
 
-    // phase state
+    // حالة الطور (أمان / مطاردة / خروج)
     this.phase = 'safe';
     this.phaseTime = this.diff.safeSec;
     this.points = 0;
@@ -404,13 +405,13 @@ export class Game {
   }
 
   // ================================================================
-  // per-frame
+  // كل فريم
   // ================================================================
   update(dt) {
     this.tick += dt;
     if (this.state === 'menu' || this.state === 'settings') {
       this.lobby.update(dt);
-      // slow drift across the room so the menu background breathes
+      // حركة بطيئة في الأوضة عشان خلفية المنيو تبقى حية
       this.camera.position.x = 0.4 + Math.sin(this.tick * 0.12) * 0.6;
       this.camera.rotation.y = Math.sin(this.tick * 0.09) * 0.08;
       return;
@@ -425,12 +426,12 @@ export class Game {
     }
     if (this.state !== 'level' && this.state !== 'dead') return;
 
-    // ---- level ----
+    // ---- جوه المرحلة ----
     this.player.update(dt);
     this.loot.update(dt, this.player.pos, (it) => this.collect(it));
     this.world.update(dt, this.player.pos);
 
-    // battery
+    // البطارية
     if (this.player.flashOn) {
       const drain = hasPerm('bulb') ? 0.55 : 0.8;
       this.battery = Math.max(0, this.battery - dt * drain);
@@ -440,12 +441,12 @@ export class Game {
       }
     }
 
-    // noise from footsteps
+    // الصوت اللي بتعمله خطواتك (الوحوش بتسمعه)
     this.noise.ttl = Math.max(0, this.noise.ttl - dt);
     this.decoyCooldown = Math.max(0, this.decoyCooldown - dt);
     this.graceTimer = Math.max(0, this.graceTimer - dt);
 
-    // phases
+    // الأطوار
     if (this.phase === 'safe') {
       this.phaseTime -= dt;
       if (this.phaseTime <= 0) this.startDanger();
@@ -454,13 +455,13 @@ export class Game {
       if (this.phaseTime <= 0) this.showExit();
     }
 
-    // v2 systems
+    // أنظمة النسخة التانية
     this.updateEvents(dt);
     this.updateHiding(dt);
     this.markVisited();
     this.updateCameraFeel(dt);
 
-    // monsters: think at 5 Hz, walk every frame
+    // الوحوش: بتفكر ٥ مرات في الثانية، و بتمشي كل فريم
     this.aiAcc += dt;
     const thinking = this.aiAcc >= AI_TICK;
     if (thinking) this.aiAcc = 0;
@@ -483,7 +484,7 @@ export class Game {
     $('vignette').style.opacity = (0.45 + prox * 0.5).toFixed(2);
     this.audio.setEntityProximity(prox * 0.9);
 
-    // exit check
+    // التأكد إن اللاعب وصل للباب
     if (this.phase === 'exit') {
       const d = this.world.exitDistance(this.player.pos);
       $('exitHint').classList.toggle('hidden', d > 16);
@@ -670,7 +671,7 @@ export class Game {
   }
 
   // ================================================================
-  // HUD
+  // الشريط اللي فوق الشاشة (HUD)
   // ================================================================
   updateHudStatic() {
     $('hudCycle').textContent = t('hud.cycle', { cycle: this.cycle }) + ' · ' + t('diff.' + store.difficulty);
@@ -703,7 +704,7 @@ export class Game {
   }
 
   // ================================================================
-  // lobby UI
+  // واجهة غرفة الانتظار
   // ================================================================
   updateLobbyHeader() {
     $('lobbyProgress').textContent = t('lobby.cycleLevel', { cycle: this.cycle, level: this.levelIndex + 1 });
@@ -717,8 +718,8 @@ export class Game {
     $('tabCos').classList.toggle('on', which === 'cos');
     $('tabShop').classList.toggle('on', which === 'shop');
     $('lobby').classList.toggle('shopOpen', which === 'shop');
-    // the intercom line and the shop panel fight for the same strip of a phone
-    // screen, so the line steps aside while the shop is open
+    // سطر الإنتركم و لوحة المتجر بيتخانقوا على نفس الشريط في شاشة
+    // الموبايل، فالسطر بيتنحى و المتجر مفتوح
     if (which === 'shop') {
       const ic = $('intercom');
       if (ic) { ic.classList.add('hidden'); clearTimeout(this._paTimer); }
@@ -782,7 +783,7 @@ export class Game {
       });
       mk('lobby.tag', tag);
 
-      // what you own
+      // اللي بتملكه
       const kit = document.createElement('div');
       kit.className = 'small';
       const owned = Object.keys(store.owned).map((id) => {
@@ -801,7 +802,7 @@ export class Game {
   }
 
   // ================================================================
-  // shop (direction C: a store, not a debug list)
+  // المتجر (اتجاه C: متجر حقيقي مش ليستة تجارب)
   // ================================================================
   _shopCard(item, selected) {
     const lang = getLang();
@@ -841,7 +842,7 @@ export class Game {
     card.append(ico, nm, pr, st);
     card.addEventListener('click', () => {
       this.shopSel = item.id;
-      // on a phone the detail is a view of its own: pick an item, read it, go back.
+      // على الموبايل التفاصيل شاشة لوحدها: تختار غرض، تقراه، ترجع.
       this.shopDetailOpen = window.matchMedia('(max-width: 760px)').matches;
       this.renderLobbyPanel('shop');
     });
@@ -888,7 +889,7 @@ export class Game {
     else meta.textContent = t('shop.spentInRun');
     el.appendChild(meta);
 
-    // what changes for him, in coins, before he commits
+    // إيه اللي هيتغير له بالعملات قبل ما يشتري
     if (!owned) {
       const after = document.createElement('div');
       after.className = 'nums after';
@@ -949,7 +950,7 @@ export class Game {
     this.shopSel = selId;
     const phone = window.matchMedia('(max-width: 760px)').matches;
 
-    // phone: one item at a time, detail first, list behind a back button
+    // موبايل: غرض واحد في المرة، التفاصيل الأول، و الليستة ورا زرار رجوع
     if (phone && this.shopDetailOpen) {
       const one = document.createElement('div');
       one.className = 'shopOne';
@@ -994,7 +995,7 @@ export class Game {
       left.appendChild(grid);
     }
 
-    // the mystery box: its own block, honest about what it can give
+    // صندوق المفاجآت: بلوك لوحده، و صريح في اللي ممكن يديه
     const free = store.freeBoxCycle !== this.cycle;
     const boxPrice = mysteryBoxPrice(store.stats.boxesOpened, free);
     const box = document.createElement('div');
@@ -1020,7 +1021,7 @@ export class Game {
   }
 
   // ================================================================
-  // settings + menu
+  // الإعدادات و المنيو
   // ================================================================
   refreshMenu() {
     $('bestLine').textContent = t('menu.best', { cycle: store.best.cycle, level: store.best.level });
@@ -1028,11 +1029,11 @@ export class Game {
   }
 
   // ================================================================
-  // help / how to play
+  // المساعدة / طريقة اللعب
   // ================================================================
-  // Rows live in strings.js as "label|text" so both languages stay in one
-  // file; the residents come straight from MONSTER_DEFS, so the screen can
-  // never drift from the rules the game actually runs.
+  // السطور موجودة في strings.js بصيغة "عنوان|نص" عشان اللغتين يفضلوا في
+  // ملف واحد؛ و الوحوش بتيجي من MONSTER_DEFS على طول، فالشاشة مستحيل
+  // تختلف عن القواعد اللي اللعبة شغالة بيها فعلاً.
   _helpRow(label, text) {
     return `<b>${label}</b><span>${text}</span>`;
   }
@@ -1093,9 +1094,9 @@ export class Game {
     this.refreshMenu();
   }
 
-  // The film layer (grain, scanlines) is CSS, so the settings only have to
-  // switch classes on <body>: fx-full / fx-reduced / fx-off for the effect
-  // level, and quality-low thins the grain out on a weak machine.
+  // طبقة الفيلم (الحبيبات و الخطوط) كلها CSS، فالإعدادات بتعمل حاجة واحدة:
+  // بتغيّر كلاس على <body>: fx-full / fx-reduced / fx-off لمستوى التأثير،
+  // و quality-low بيخفف الحبيبات على الأجهزة الضعيفة.
   _applyFilmClasses() {
     const b = document.body.classList;
     b.toggle('fx-full', store.fx === 'full');
@@ -1127,15 +1128,15 @@ export class Game {
     writeSave();
     applyI18n();
     this.refreshMenu();
-    this.buildCredits();          // section headings are per-language
+    this.buildCredits();          // عناوين الأقسام حسب اللغة
     if (this.state === 'lobby') { this.updateLobbyHeader(); this.renderLobbyPanel(this.lobbyTab || 'cos'); }
   }
 
   // ================================================================
-  // misc
+  // متفرقات
   // ================================================================
   requestLock() {
-    if (document.body.classList.contains('touch')) return;   // no pointer lock on a touch screen
+    if (document.body.classList.contains('touch')) return;   // مفيش قفل مؤشر على شاشة لمس
     if (NOLOCK) return;
     const canvas = $('scene');
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
@@ -1189,8 +1190,8 @@ export class Game {
         const name = item.url
           ? `<a href="${item.url}" target="_blank" rel="noopener">${item.name}</a>`
           : item.name;
-        // the names and sources stay in English, so the line reads left to right
-        // even inside the Arabic page
+        // الأسماء و المصادر بتفضل إنجليزي، عشان السطر يتقرا من الشمال
+        // لليمين حتى جوه الصفحة العربية
         p.dir = 'ltr';
         p.innerHTML = `${name} — ${item.author} <span class="lic">[${item.licence}]</span>`;
         div.appendChild(p);
@@ -1200,10 +1201,10 @@ export class Game {
   }
 
   // ================================================================
-  // input wiring
+  // ربط الأزرار و المدخلات
   // ================================================================
   _wireUI() {
-    // every button in the game gets the same recorded click, in one place
+    // كل زرار في اللعبة بياخد نفس صوت الكليك المسجّل، من مكان واحد
     document.addEventListener('click', (e) => {
       if (e.target.closest && e.target.closest('button')) this.audio.uiClick();
     }, true);
@@ -1283,7 +1284,7 @@ export class Game {
       if (this.state === 'level' && e.code === 'KeyQ') this.useDecoy();
     });
 
-    // footsteps feed the noise ring the monsters listen to
+    // الخطوات بتغذي دايرة الضوضاء اللي الوحوش بتسمعها
     this.player.onStep((hard) => {
       if (this.state !== 'level') return;
       const quiet = hasPerm('soles') ? 0.65 : 1;

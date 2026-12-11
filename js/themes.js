@@ -1,12 +1,11 @@
 // ------------------------------------------------------------------
-// themes.js — theme packs, difficulty and loot tables.
+// themes.js — باقات الثيمات، الصعوبة، و جداول الحاجات.
 //
-// A "theme pack" is one plain object. Everything the game reads for a
-// cycle comes from it: colours, fog, which generators build the map,
-// which monsters may appear, and how loot is weighted. Adding a pack is
-// adding one entry to THEME_PACKS.
+// "باقة الثيم" كائن عادي واحد. كل حاجة اللعبة بتقراها في الدورة بتيجي منه:
+// الألوان، الضباب، أي مولّدات بتبني الخريطة، أي وحوش ممكن تظهر، و إزاي
+// الحاجات موزّعة. تضيف باقة = تضيف مدخل واحد في THEME_PACKS.
 //
-// Difficulty numbers follow the balance sheet the user sent:
+// أرقام الصعوبة ماشية على جدول الميزانية اللي نعنع بعته:
 //   quota    = round((100 + 20L + 2.3L^2) * 1.85^(C-1))
 //   monsters = min(8, ceil(L/3) + (C-1))
 //   speed    = min(1.9, 0.87 + 0.033L + 0.25(C-1))
@@ -145,8 +144,8 @@ export function difficulty(cycle, level) {
   const monsters = Math.min(8, Math.ceil(L / 3) + (C - 1));
   const speedMult = Math.min(1.9, +(0.87 + 0.033 * L + 0.25 * (C - 1)).toFixed(2));
   const safeSec = Math.max(8, Math.round(60 - 4 * L - 10 * (C - 1)));
-  // The hunt is a fixed window that grows a little with the level; the
-  // exit door only shows up when it ends.
+  // المطاردة نافذة ثابتة بتكبر شوية مع المرحلة؛ و باب الخروج ما يظهرش
+  // غير لما تخلص.
   const dangerSec = Math.min(110, 50 + 5 * L);
   // عدد الحاجات ثابت ١٠ (واحد منهم مفتاح المرحلة). القيمة بتتكبر بنفس
   // نسبة الزيادة القديمة عشان الحصة تفضل قابلة للتحصيل.
@@ -187,7 +186,7 @@ export function multiplierFor(pct) {
 
 
 // ------------------------------------------------------------------
-// difficulty presets — multiplied on top of the balance sheet
+// إعدادات الصعوبة — بتتضرب فوق جدول الميزانية
 // ------------------------------------------------------------------
 export const DIFFICULTIES = {
   easy:      { key: 'easy',      safe: 1.45, monsters: -1, speed: 0.9,  quota: 0.8,  events: 0.6, battery: 0.8,  coin: 0.75 },

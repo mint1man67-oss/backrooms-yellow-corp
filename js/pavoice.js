@@ -1,11 +1,10 @@
 // ------------------------------------------------------------------
-// pavoice.js — the company's recorded intercom voice.
+// pavoice.js — صوت الإنتركم المسجّل بتاع الشركة.
 //
 // 24 Arabic clips from the approved manager voice, described by
-// assets/pa/manifest.json (text, level range, mood). The subtitle is
-// always shown by the caller; this module only plays the audio, picks
-// a clip that fits the level, never repeats the same clip twice in a
-// row, and walks from friendly to creepy as the levels go up.
+// assets/pa/manifest.json (النص، نطاق المراحل، المود). الترجمة بتتعرض من
+// اللي بينادي؛ الملف ده بيشغّل الصوت بس، بيختار مقطع يناسب المرحلة، ما
+// بيكررش نفس المقطع مرتين ورا بعض، و بيمشي من ودود لمرعب كل ما تطلع مرحلة.
 // ------------------------------------------------------------------
 
 let manifest = null;
@@ -59,7 +58,7 @@ export function playPA(level) {
     audio.src = 'assets/pa/' + clip.file;
     audio.volume = 0.85;
     const p = audio.play();
-    if (p && p.catch) p.catch(() => {});   // autoplay blocked: subtitle still shows
+    if (p && p.catch) p.catch(() => {});   // التشغيل التلقائي اتمنع: الترجمة لسه بتظهر
   } catch (e) { /* audio is optional */ }
   return clip;
 }

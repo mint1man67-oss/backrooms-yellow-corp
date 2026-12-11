@@ -1,9 +1,9 @@
 // ------------------------------------------------------------------
-// notes.js — paper notes left by previous employees.
+// notes.js — ورق سابه موظفين قبل كده.
 //
-// Placed rarely inside levels, separate from normal loot. Picking one up
-// shows the text and files it in the Journal. Notes with secret: true
-// count towards the secret ending.
+// بيتحط نادر في المراحل، منفصل عن الحاجات العادية. لما تلم ورقة بتظهر
+// كلامها و بتتحفظ في اليوميات. الورق اللي فيه secret: true بيتحسب في
+// النهاية السرية.
 // ------------------------------------------------------------------
 
 export const NOTES = [

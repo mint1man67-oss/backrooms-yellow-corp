@@ -1,10 +1,10 @@
 // ------------------------------------------------------------------
-// chars.js — lazy loading for the character / monster GLBs.
+// chars.js — تحميل موديلات الشخصيات و الوحوش عند الحاجة (مش كله في الأول).
 //
-// Every file is CC0 and faces +Z with its origin at the feet, which is
-// the same forward our monster group uses, so no extra rotation.
-// Loaded on demand (per level) and cached, never all at boot: the weak
-// machine should not pay for models it will not see this level.
+// كل ملف CC0 و بيبص على +Z و نقطة الأصل عند الرجلين، و ده نفس الاتجاه
+// اللي مجموعة الوحش بتستخدمه، فمفيش لف زيادة.
+// بيتحمّل عند الحاجة (لكل مرحلة) و بيتخزن، مش كله في البداية: الجهاز
+// الضعيف ما يدفعش تمن موديلات مش هيشوفها في المرحلة دي.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -24,10 +24,10 @@ export function loadModel(path) {
   return cache.get(path);
 }
 
-// monster type -> model file + the height it should stand at (metres)
+// نوع الوحش -> ملف الموديل + الطول اللي يقف عليه بالمتر
 export const MONSTER_MODEL = {
-  watcher: { path: 'br/Forest_Stalker.glb', h: 2.06 },          // gaunt horned stalker
-  sound_stalker: { path: 'br2/Infected_Runner.glb', h: 1.62 },   // hunched runner
+  watcher: { path: 'br/Forest_Stalker.glb', h: 2.06 },          // وحش نحيف بقرون
+  sound_stalker: { path: 'br2/Infected_Runner.glb', h: 1.62 },   // جريان منحني
   exit_mimic: { path: 'monsters/screamer-infected.glb', h: 1.72 },
   water_lurker: { path: 'monsters/crawler-infected.glb', h: 0.8 },
   light_moth: { path: 'monsters/screamer-infected.glb', h: 1.7 },
@@ -40,11 +40,11 @@ export async function dressMonster(monster) {
   if (!spec || !monster.body) return false;
   const gltf = await loadModel(spec.path);
   if (!gltf || monster.disposed) return false;
-  const root = cloneSkinned(gltf.scene);   // skinned models need SkeletonUtils, a plain clone loses the bones
+  const root = cloneSkinned(gltf.scene);   // الموديلات المتحركة بالعظام محتاجة SkeletonUtils، النسخ العادي بيضيّع العظام
   const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
   root.scale.setScalar(spec.h / (size.y || spec.h));
   const b2 = new THREE.Box3().setFromObject(root);
-  root.position.y -= b2.min.y;                     // feet on the floor
+  root.position.y -= b2.min.y;                     // الرجلين على الأرض
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = false; o.receiveShadow = false;
@@ -52,7 +52,7 @@ export async function dressMonster(monster) {
     for (const mat of mats) {
       if (!mat || mat.userData.darkened) continue;
       mat.userData.darkened = true;
-      if (mat.color) mat.color.multiplyScalar(0.42);   // the corridors are bright yellow
+      if (mat.color) mat.color.multiplyScalar(0.42);   // الطرق صفرا فاتحة
       if ('roughness' in mat) mat.roughness = Math.min(1, (mat.roughness ?? 0.8) + 0.15);
       if ('metalness' in mat) mat.metalness = 0;
       mat.needsUpdate = true;
@@ -64,8 +64,8 @@ export async function dressMonster(monster) {
   return true;
 }
 
-// the company's own workers: the yellow hazmat suit, and a 66 KB low-poly
-// variant for when several of them stand in one corridor
+// عمال الشركة نفسها: بدلة الهازمت الصفرا، و نسخة خفيفة ٦٦ كيلوبايت لما
+// يبقى فيه كذا واحد واقف في نفس الطرقة
 export const WORKERS = {
   hazmat: 'workers/yellow-hazmat-suit.glb',
   lowpoly: 'workers/worker-yellow-jacket-lowpoly.glb',
@@ -76,7 +76,7 @@ export async function addWorker(parent, x, z, yaw = 0, kind = 'hazmat') {
   if (!gltf || !parent) return null;
   const root = cloneSkinned(gltf.scene);
   const box = new THREE.Box3().setFromObject(root);
-  root.position.set(x, -box.min.y, z);          // these models are centred, not footed
+  root.position.set(x, -box.min.y, z);          // الموديلات دي متوسّطة، مش واقفة على رجلينها
   root.rotation.y = yaw;
   root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   parent.add(root);

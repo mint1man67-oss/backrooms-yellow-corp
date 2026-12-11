@@ -1,9 +1,8 @@
 // ------------------------------------------------------------------
-// rng.js — seeded random numbers.
+// rng.js — أرقام عشوائية ببذرة ثابتة.
 //
-// mulberry32 is a tiny, fast generator: give it the same seed and it
-// produces exactly the same sequence of numbers, on every machine.
-// That is what makes "replay this seed" work.
+// mulberry32 مولّد صغير و سريع: تديه نفس البذرة، يطلعلك نفس تسلسل الأرقام
+// بالظبط، على أي جهاز. ده اللي بيخلي "إعادة نفس البذرة" تشتغل.
 // ------------------------------------------------------------------
 
 export function mulberry32(seed) {

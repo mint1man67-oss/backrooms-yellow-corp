@@ -1,9 +1,9 @@
 // ------------------------------------------------------------------
-// game-extras.js — the second layer of systems, installed onto Game.
+// game-extras.js — الطبقة التانية من الأنظمة، بتتركّب على كلاس Game.
 //
-// Intercom + terminal + journal + achievements + mystery box,
-// random events, hiding spots, the map device, camera feel, and the
-// secret-ending hook. Kept in its own file so game.js stays readable.
+// الإنتركم + الترمينال + اليوميات + الإنجازات + صندوق المفاجآت، الأحداث
+// العشوائية، أماكن الاختباء، جهاز الخريطة، إحساس الكاميرا، و النهاية
+// السرية. في ملف لوحده عشان game.js تفضل مفهومة.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ export function installExtras(Game) {
   Object.assign(Game.prototype, {
 
     // ============================================================
-    // intercom + terminal + journal + achievements
+    // الإنتركم + الترمينال + اليوميات + الإنجازات
     // ============================================================
     showIntercom() {
       const levelNumber = this.levelIndex + 1;
@@ -34,11 +34,11 @@ export function installExtras(Game) {
       this._lastPA = msg.id;
       const box = $('intercom');
       $('intercomText').textContent = msg.text[isRTL() ? 'ar' : 'en'].split('{company}').join('Yellow Corp');
-      // the recorded manager voice takes over as soon as its manifest is in;
-      // its line is the subtitle, and the subtitle stays if the audio is off
+      // صوت المدير المسجّل بيشتغل أول ما ملفاته توصل؛ سطره هو الترجمة،
+      // و الترجمة بتفضل حتى لو الصوت مقفول
       const token = (this._paToken = (this._paToken || 0) + 1);
       loadPAVoice().then(() => {
-        if (token !== this._paToken) return;          // a newer line took over
+        if (token !== this._paToken) return;          // سطر أحدث خد مكانه
         const clip = playPA(levelNumber);
         if (clip) $('intercomText').textContent = clip.text;
       });
@@ -170,7 +170,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // mystery box
+    // صندوق المفاجآت
     // ============================================================
     openMysteryBox() {
       if (this.boxBusy) return;
@@ -246,7 +246,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // random events
+    // الأحداث العشوائية
     // ============================================================
     queueEvents() {
       this.eventQueue = [];
@@ -383,11 +383,11 @@ export function installExtras(Game) {
     shake(amount) { this.shakeAmt = Math.min(1.2, this.shakeAmt + amount); },
 
     // ============================================================
-    // notes
+    // الورق (الملاحظات)
     // ============================================================
     placeNotes(level, rng) {
       this.notesInLevel = [];
-      // one note, sometimes two, well away from the spawn
+      // ورقة واحدة، ساعات اتنين، بعيد عن مكان البداية
       const count = rng.next() < 0.35 ? 2 : 1;
       for (let i = 0; i < count; i++) {
         const remaining = NOTES.filter((n) => !this.notesInLevel.some((x) => x.note.id === n.id));
@@ -435,7 +435,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // hiding spots
+    // أماكن الاختباء
     // ============================================================
     placeHidingSpots(level, rng) {
       this.hideSpots = [];
@@ -445,10 +445,10 @@ export function installExtras(Game) {
       for (let i = 0; i < n; i++) {
         const cx = 2 + ((rng.next() * (level.W - 4)) | 0);
         const cz = 2 + ((rng.next() * (level.H - 4)) | 0);
-        // face the open side of the cell: the locker's door looks at the corridor
+        // بيبص على الجهة المفتوحة من الخلية: باب الدولاب يبقى على الطرقة
         const open = OPEN.filter(([dir]) => !wallAt(level, cx, cz, dir));
         const pick = open.length ? open[(rng.next() * open.length) | 0] : ['E', 1, 0];
-        const yaw = Math.atan2(-pick[1], -pick[2]);   // face away from the back wall
+        const yaw = Math.atan2(-pick[1], -pick[2]);   // يبص بعيد عن الحيطة اللي ورا
         const g = new THREE.Group();
         const W = 0.9, H = 2.0, D = 0.6, t = 0.05;
         const panel = (w, h, d, x, y, z) => {
@@ -456,11 +456,11 @@ export function installExtras(Game) {
           m.position.set(x, y, z);
           g.add(m);
         };
-        panel(W, H, t, 0, 0, -D / 2);            // back
-        panel(t, H, D, -W / 2, 0, 0);            // left
-        panel(t, H, D, W / 2, 0, 0);             // right
-        panel(W, t, D, 0, H / 2, 0);             // top
-        panel(W, t, D, 0, -H / 2, 0);            // floor
+        panel(W, H, t, 0, 0, -D / 2);            // ورا
+        panel(t, H, D, -W / 2, 0, 0);            // شمال
+        panel(t, H, D, W / 2, 0, 0);             // يمين
+        panel(W, t, D, 0, H / 2, 0);             // فوق
+        panel(W, t, D, 0, -H / 2, 0);            // أرضية
         g.position.set(cx * CELL + CELL / 2, 1.0, cz * CELL + CELL / 2);
         g.rotation.y = yaw;
         this.scene.add(g);
@@ -469,8 +469,8 @@ export function installExtras(Game) {
     },
 
     placeWorkers(level) {
-      // company staff standing in the level: one waiting by the exit door,
-      // one near the spawn. They are scenery, not a threat.
+      // عمال الشركة الواقفين في المرحلة: واحد مستني عند باب الخروج، و
+      // واحد قريب من البداية. دول ديكور، مش خطر.
       if (!this.workerGroup) {
         this.workerGroup = new THREE.Group();
         this.scene.add(this.workerGroup);
@@ -498,10 +498,10 @@ export function installExtras(Game) {
       if (!spot) return;
       this.hidden = true;
       this.hideSpot = spot;
-      this.audio.door(false);                    // the locker door shuts
+      this.audio.door(false);                    // باب الدولاب بيتقفل
       this.player.enabled = false;
       this.player.pitch = 0;
-      this.player.yaw = spot.yaw;                 // look out through the door
+      this.player.yaw = spot.yaw;                 // يبص من الباب
       this.hideBaseYaw = spot.yaw;
       this.player.pos.set(spot.x, 1.42, spot.z);
       this.player.syncCamera();
@@ -512,7 +512,7 @@ export function installExtras(Game) {
       }
       this.hideLight.intensity = 0.9;
       $('hideMask').classList.remove('hidden');
-      // monsters that can see you right now know where you went
+      // الوحوش اللي شايفاك دلوقتي عارفة انت رحت فين
       this.hideSeenBy = (this.monsters || []).filter((m) => m.active &&
         m.distanceTo(this.player.pos) < m.def.sight &&
         this.world.lineOfSight(m.pos.x, m.pos.z, this.player.pos.x, this.player.pos.z));
@@ -538,7 +538,7 @@ export function installExtras(Game) {
       const prompt = $('hidePrompt');
       if (this.state !== 'level') { prompt.classList.add('hidden'); return; }
       if (this.hidden) {
-        // narrow slit view, limited look, stamina drains
+        // رؤية من فتحة ضيقة، نظر محدود، و الستامينا بتنزل
         this.player.stamina = Math.max(0, this.player.stamina - dt * 7);
         const lim = 0.34;
         let dy = this.player.yaw - this.hideBaseYaw;
@@ -546,7 +546,7 @@ export function installExtras(Game) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         if (Math.abs(dy) > lim) this.player.yaw = this.hideBaseYaw + Math.sign(dy) * lim;
         this.player.syncCamera();
-        // a monster that saw you enter comes and opens it
+        // الوحش اللي شافك بتدخل بييجي يفتحه
         if (this.hideSeenBy && this.hideSeenBy.length) {
           for (const m of this.hideSeenBy) {
             if (m.distanceTo(this.player.pos) < 2.2) { this.exitHide(true); break; }
@@ -554,7 +554,7 @@ export function installExtras(Game) {
         } else if (this.player.stamina <= 0) {
           this.exitHide(true);
         }
-        // monsters that did not see you walk past without noticing
+        // الوحوش اللي ما شافتكش بتعدي من غير ما تاخد بالها
         for (const m of this.monsters) {
           if (!m.active || (this.hideSeenBy || []).includes(m)) continue;
           const d = m.distanceTo(this.player.pos);
@@ -573,7 +573,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // map device
+    // جهاز الخريطة
     // ============================================================
     toggleMinimap() {
       this.minimapOn = !this.minimapOn;
@@ -611,7 +611,7 @@ export function installExtras(Game) {
         const [x, z] = key.split(',').map(Number);
         ctx.fillRect(x * scale, z * scale, Math.max(1, scale - 0.5), Math.max(1, scale - 0.5));
       }
-      // player arrow
+      // سهم اللاعب
       const px = (this.player.pos.x / CELL) * scale;
       const pz = (this.player.pos.z / CELL) * scale;
       ctx.save();
@@ -625,7 +625,7 @@ export function installExtras(Game) {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      // exit marker only once the door exists
+      // علامة الخروج بس لما الباب يبقى موجود
       if (this.phase === 'exit' && this.world.level) {
         const ex = (this.world.level.exit.x + 0.5) * scale;
         const ez = (this.world.level.exit.z + 0.5) * scale;
@@ -640,7 +640,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // camera feel
+    // إحساس الكاميرا
     // ============================================================
     updateCameraFeel(dt) {
       const fx = store.fx || 'full';
@@ -662,9 +662,9 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // secret ending: the door that is not on the plan
-    // Five beats, then a choice. Both choices are real endings; neither
-    // drops the player back into the loop without telling them why.
+    // النهاية السرية: الباب اللي مش على المخطط
+    // خمس خطوات، بعدها اختيار. الاختيارين نهايات حقيقية؛ و لا واحد منهم
+    // بيرجّع اللاعب للفة من غير ما يقول له ليه.
     // ============================================================
     startSecretEnding() {
       this.player.enabled = false;
@@ -739,7 +739,7 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // difficulty switch
+    // تبديل الصعوبة
     // ============================================================
     setDifficulty(key) {
       store.difficulty = key;
@@ -779,7 +779,7 @@ export function installExtras(Game) {
         if (e.code === 'KeyE') { self.tryHide(); e.preventDefault(); }
         if (e.code === 'KeyM') { self.toggleMinimap(); e.preventDefault(); }
         if (e.code === 'KeyV') { self.toast('♪'); }
-        // debug helpers
+        // أدوات تجربة
         if (e.code === 'F1') self.startEvent(EVENTS[(Math.random() * EVENTS.length) | 0]);
         if (e.code === 'F2') { store.secretUnlocked = true; self.refreshSecretHint(); self.toast('secret unlocked'); }
         if (e.code === 'F3') { store.money += 5000; writeSave(); self.updateLobbyHeader(); }

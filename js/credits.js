@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
-// credits.js — every asset used by the game, with its source and licence.
-// The Credits screen in the menu is built from this list, so if you add a
-// texture or a model, add it here too.
+// credits.js — كل أصل مستخدم في اللعبة، مع مصدره و ترخيصه.
+// شاشة الكريدت في المنيو بتتبني من الليستة دي، فلو ضفت texture أو موديل،
+// ضيفه هنا كمان.
 // ------------------------------------------------------------------
 
 export const CREDITS = [

@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
-// levels/office.js — Generator 2: one big open office floor.
-// Start with everything open, then drop pillars and partition walls in
-// random places. Lots of sight lines, which makes the entity scarier.
+// levels/office.js — المولّد ٢: دور مكتبي مفتوح كبير.
+// نبدأ و كله مفتوح، بعدها نحط أعمدة و حيطان فاصلة في أماكن عشوائية.
+// خطوط نظر كتير، و ده بيخلي الوحش أرعب.
 // ------------------------------------------------------------------
 
 import {
@@ -24,7 +24,7 @@ export function generate(rng, index, size) {
   const pillarCount = Math.floor(W * H * 0.07);
   for (let i = 0; i < pillarCount; i++) {
     const x = rng.int(2, W - 3), z = rng.int(2, H - 3);
-    if (x <= 3 && z <= 3) continue; // keep the spawn corner clear
+    if (x <= 3 && z <= 3) continue; // نسيب ركن البداية فاضي
     closeEdge(level, x, z, 'E');
     closeEdge(level, x, z, 'W');
     closeEdge(level, x, z, 'S');
@@ -43,7 +43,7 @@ export function generate(rng, index, size) {
       const x = horizontal ? x0 + k : x0;
       const z = horizontal ? z0 : z0 + k;
       if (x < 1 || z < 1 || x > W - 2 || z > H - 2) break;
-      if (k === doorAt) continue;                 // the doorway
+      if (k === doorAt) continue;                 // فتحة الباب
       if (horizontal) closeEdge(level, x, z, 'S');
       else closeEdge(level, x, z, 'E');
     }

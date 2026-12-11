@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
-// levels/dark.js — Generator 6: the dark level.
-// A tight maze with almost no working lights. You need the flashlight
+// levels/dark.js — المولّد ٦: المرحلة الضلمة.
+// متاهة ضيقة و مفيش لمبات شغالة تقريباً. الكشاف ضروري
 // (F to toggle) and you hear the entity long before you see it.
 // ------------------------------------------------------------------
 
@@ -12,7 +12,7 @@ export function generate(rng, index, size) {
   const W = size, H = size;
   const level = createLevel(W, H, { generator: 'dark', index, dark: true });
 
-  // tight recursive-backtracker maze, very few extra openings
+  // متاهة ضيقة بنفس الطريقة، و فتحات زيادة قليلة جداً
   const visited = new Uint8Array(W * H);
   const stack = [[1, 1]];
   visited[1 * W + 1] = 1;
@@ -30,7 +30,7 @@ export function generate(rng, index, size) {
     stack.push([nx, nz]);
   }
 
-  // just enough loops that it is not a single corridor
+  // دواير على قد ما يمنع إنها تبقى طرقة واحدة
   for (let z = 1; z < H - 1; z++) {
     for (let x = 1; x < W - 1; x++) {
       if (rng.chance(0.05)) openEdge(level, x, z, 'E');
@@ -38,7 +38,7 @@ export function generate(rng, index, size) {
     }
   }
 
-  // one or two small rooms as landmarks
+  // أوضة أو اتنين صغيرين كعلامات للطريق
   for (let i = 0; i < 2; i++) {
     const rx = rng.int(2, W - 3), rz = rng.int(2, H - 3);
     openCell(level, rx, rz);

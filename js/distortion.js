@@ -22,12 +22,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export const BAND = { CLEAN: 25, MEDIUM: 10, CLOSE: 4 };
 
 export const DEFAULT_STYLE = {
-  static: 1.0,      // noise amount multiplier
+  static: 1.0,      // معامل كمية الضوضاء
   redTint: 0.0,     // 0..1 pushes the image red
   invert: 0.0,      // 0..1 inverts colours
   wavy: 0.0,        // 0..1 sine wave wobble
-  aberration: 1.0,  // RGB split multiplier
-  glitch: 1.0,      // tearing / block displacement multiplier
+  aberration: 1.0,  // معامل تفريق الألوان
+  glitch: 1.0,      // معامل التمزّق و إزاحة البلوكات
 };
 
 const VERT = /* glsl */`
@@ -103,7 +103,7 @@ const FRAG = /* glsl */`
     float grain = (n - 0.5) * uNoise * 0.9;
     col += grain;
 
-    // blocky digital glitch
+    // تشويش رقمي متقطّع
     vec2 block = floor(vUv * vec2(28.0, 18.0));
     float blk = hash(block + floor(t * 11.0));
     if (blk > 1.0 - uGlitch * 0.16) {
@@ -158,9 +158,9 @@ export function distanceToIntensity(d) {
 export function createDistortionEffect(options = {}) {
   const cfg = {
     resolution: [1, 1],
-    reduceEffects: false,   // true => dialed down; 'off' => pass disabled
-    responsiveness: 8,      // higher = catches up faster (still eased)
-    strength: 1,            // global multiplier on the final intensity
+    reduceEffects: false,   // true => مخفف؛ 'off' => الباس مقفول
+    responsiveness: 8,      // أعلى = بيلحق أسرع (برضه متدرّج)
+    strength: 1,            // معامل عام على الشدة النهائية
     maxNoise: 1,
     ...options,
   };
@@ -188,15 +188,15 @@ export function createDistortionEffect(options = {}) {
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
-  // ShaderPass clones the uniform objects it is given; rebind to the live ones
-  // so writing uniforms.uX.value here actually reaches the material.
+  // ShaderPass بينسخ كائنات الـuniform اللي بتديه؛ لازم نعيد الربط بالحقيقية
+  // عشان الكتابة في uniforms.uX.value توصل للماتيريال فعلاً.
   for (const k in uniforms) uniforms[k] = pass.uniforms[k];
   pass.material.depthTest = false;
   pass.material.depthWrite = false;
 
   setResolution(cfg.resolution[0], cfg.resolution[1]);
 
-  // smoothed state
+  // الحالة الممهّدة (بتمشي بالتدريج مش فجأة)
   let intensity = 0;
   let target = 0;
   let style = { ...DEFAULT_STYLE };
@@ -253,33 +253,33 @@ export function createDistortionEffect(options = {}) {
       const n = nearest(camera, monsters);
       if (n) {
         target = distanceToIntensity(n.distance).intensity * cfg.strength;
-        // a monster without a style keeps whatever setStyle() last set
+        // الوحش اللي مالوش ستايل بيفضل على آخر حاجة setStyle() ظبطتها
         if (n.monster.style) setStyle(n.monster.style);
       } else {
         target = 0;
       }
     }
 
-    // eased approach: never a jump, even if the monster teleports
+    // اقتراب متدرّج: مفيش قفزات، حتى لو الوحش انتقل فجأة
     const k = 1 - Math.exp(-cfg.responsiveness * Math.min(dt || 0.016, 0.1));
     intensity += (target - intensity) * k;
     if (intensity < 0.0005 && target === 0) intensity = 0;
 
-    // style params ease too
+    // بارامترات الستايل كمان بتمشي بالتدريج
     for (const key in styleCur) {
       styleCur[key] += ((style[key] === undefined ? DEFAULT_STYLE[key] : style[key]) - styleCur[key]) * k;
     }
 
     const i = intensity;
     const reduce = cfg.reduceEffects;
-    const scale = reduce ? 0.22 : 1;   // reduced mode keeps a hint of the effect
+    const scale = reduce ? 0.22 : 1;   // الوضع المخفف بيسيب أثر بسيط من التأثير
 
-    // band weights from the same intensity curve
-    // overlapping weights: each band is fully in by its own distance, and
-    // the next band is already bleeding in, so nothing pops at a boundary
-    const med = smoothstep(0.00, 0.20, i);   // static + pulsing vignette
-    const close = smoothstep(0.16, 0.42, i); // RGB split + jitter + more noise
-    const very = smoothstep(0.55, 0.90, i);  // glitch + tearing + flicker + warp
+    // أوزان النطاقات من نفس منحنى الشدة
+    // الأوزان متداخلة: كل نطاق بيدخل بالكامل عند مسافته، و اللي بعده بدأ
+    // يدخل قبله، فمفيش طفرة على حدود أي نطاق
+    const med = smoothstep(0.00, 0.20, i);   // ثابت + ظل نابض على الحواف
+    const close = smoothstep(0.16, 0.42, i); // تفريق الألوان + اهتزاز + ضوضاء أكتر
+    const very = smoothstep(0.55, 0.90, i);  // جليتش + تمزّق + رفة + تشويه
 
     uniforms.uIntensity.value = i;
     uniforms.uNoise.value = (med * 0.06 + close * 0.10 + very * 0.16) * scale * styleCur.static * cfg.maxNoise;
@@ -294,7 +294,7 @@ export function createDistortionEffect(options = {}) {
     uniforms.uInvert.value = styleCur.invert * (0.15 + 0.85 * very);
     uniforms.uWavy.value = styleCur.wavy * (0.35 + 0.65 * i);
 
-    // reduce-effects mode also caps the loudest channels, so it stays readable
+    // وضع تقليل التأثيرات كمان بيسقّف أعلى القنوات، عشان الشاشة تفضل مقروءة
     if (reduce) {
       uniforms.uGlitch.value = Math.min(uniforms.uGlitch.value, 0.22);
       uniforms.uAberration.value = Math.min(uniforms.uAberration.value, 0.7);
@@ -303,7 +303,7 @@ export function createDistortionEffect(options = {}) {
       uniforms.uWarp.value = Math.min(uniforms.uWarp.value, 0.3);
     }
 
-    // one pass, and skipped entirely when it would contribute nothing
+    // باس واحد، و بيتشال خالص لما ما يضيفش حاجة
     pass.enabled = enabled && reduce !== 'off' && i > 0.0005;
   }
 

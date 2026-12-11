@@ -1,9 +1,9 @@
 // ------------------------------------------------------------------
-// loot.js — the things you are sent in to collect.
+// loot.js — الحاجات اللي الشركة بتبعتك تجمعها.
 //
-// Every item is one instance in a single InstancedMesh, so 40 items cost
-// one draw call. Values come from the balance sheet:
-// common 10, uncommon 25, rare 60, key 100.
+// كل حاجة بتترسم كنسخة جوه InstancedMesh واحد، فـ٤٠ حاجة بتكلفة رسمة
+// واحدة بس. القيم من جدول الميزانية: عادي ١٠، أقل شيوعاً ٢٥، نادر ٦٠،
+// مفتاح ١٠٠.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -54,9 +54,9 @@ export class LootField {
   /** Scatter loot over the level. The key is placed far from the spawn. */
   spawn(level, rng, count, valueScale = 1) {
     this.items = [];
-    // Only cells the player can actually walk to. A cell inside a pillar or a
-    // sealed block is filler geometry, not a room, and an item there can never
-    // be picked up (this was a real bug: 7% of items landed inside walls).
+    // الخلايا اللي اللاعب يقدر يوصلها مشي بس. الخلية اللي جوه عمود أو
+    // بلوك مقفول مش أوضة، و أي حاجة تتحط فيها مستحيل تتلم (ده كان عيب
+    // حقيقي: ٧٪ من الحاجات كانت بتقع جوه الحيطة).
     const dist = distanceField(level, level.spawn);
     const cells = [];
     for (let z = 1; z < level.H - 1; z++) {
@@ -74,8 +74,8 @@ export class LootField {
       const kind = ITEM_KINDS[tier][(rng.next() * ITEM_KINDS[tier].length) | 0];
       this.items.push(this._makeItem(kind, tier, x, z, valueScale));
     }
-    // the level key, deliberately far from the spawn — measured by walking
-    // distance, so it is never just around a wall the player cannot cross
+    // مفتاح المرحلة، بعيد عن مكان البداية عن قصد، و المسافة محسوبة بالمشي
+    // مش بالخط المستقيم، عشان ما يطلعش ورا حيطة مش قادر تعديها
     let best = cells[0], bestD = -1;
     for (const c of cells) {
       const d = dist[c[1] * level.W + c[0]];

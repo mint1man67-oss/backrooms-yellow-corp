@@ -1,8 +1,7 @@
 // ------------------------------------------------------------------
-// levels/maze.js — Generator 1: a maze of small rooms.
-// Classic "recursive backtracker": walk around carving passages until
-// every cell is visited, then knock a few extra walls down so it feels
-// like rooms instead of a perfect maze.
+// levels/maze.js — المولّد ١: متاهة من أوض صغيرة.
+// الطريقة الكلاسيكية (recursive backtracker): بيمشي و يحفر ممرات لحد ما
+// يزور كل خلية، بعدها بيهدّ كام حيطة زيادة عشان يبان أوض مش متاهة مثالية.
 // ------------------------------------------------------------------
 
 import {
@@ -31,7 +30,7 @@ export function generate(rng, index, size) {
     stack.push([nx, nz]);
   }
 
-  // extra doorways: loops make it much easier to get lost (and to escape)
+  // أبواب زيادة: الدواير بتخلي التوهان أسهل (و الهروب أسهل كمان)
   for (let z = 1; z < H - 1; z++) {
     for (let x = 1; x < W - 1; x++) {
       if (rng.chance(0.16)) openEdge(level, x, z, 'E');
@@ -39,7 +38,7 @@ export function generate(rng, index, size) {
     }
   }
 
-  // a few 2x2 rooms with no inside walls
+  // كام أوضة ٢×٢ من غير حيطان جواها
   for (let i = 0; i < 3; i++) {
     const rx = rng.int(1, W - 3), rz = rng.int(1, H - 3);
     for (let z = rz; z <= rz + 1; z++) {

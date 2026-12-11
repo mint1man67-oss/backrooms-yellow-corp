@@ -1,8 +1,8 @@
 // ------------------------------------------------------------------
-// props3d.js — the real scanned props (Poly Haven, CC0) that stand in
-// the rooms: desks, chairs, crates, tool chests, a wall clock.
+// props3d.js — الأثاث الحقيقي الممسوح (Poly Haven، CC0) اللي واقف في
+// الأوض: مكاتب، كراسي، صناديق، صناديق عِدد، ساعة حيطة.
 //
-// Two rules keep this cheap on a weak machine:
+// قاعدتين بيخلّوه رخيص على جهاز ضعيف:
 //   1. one prop is merged into one geometry per material at load time,
 //      so a whole chunk of that prop is a single draw call;
 //   2. only the props a theme names are downloaded, and only once.
@@ -14,14 +14,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BASE = './assets/models/ph/';
 
-// id -> file lives at assets/models/ph/<id>/<id>.gltf
+// المعرّف -> الملف في assets/models/ph/<id>/<id>.gltf
 export const THEME_PROPS = {
   yellow_offices: ['metal_office_desk', 'modern_arm_chair_01', 'SchoolChair_01', 'drawer_cabinet', 'cardboard_box_01'],
   flooded_pools: ['metal_trash_can', 'steel_frame_shelves_01', 'WetFloorSign_01', 'cardboard_box_01'],
   industrial_dark: ['metal_tool_chest', 'wooden_crate_01', 'portable_generator', 'wooden_ladder', 'fire_alarm'],
 };
 
-const cache = new Map();       // id -> { parts, size, state }
+const cache = new Map();       // المعرّف -> { الأجزاء، الحجم، الحالة }
 let loader = null;
 
 /** Start downloading a theme's props. Resolves when all of them settled. */
@@ -59,7 +59,7 @@ function load(id) {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.uv) return;
       const g = o.geometry.clone();
       g.applyMatrix4(o.matrixWorld);
-      // instancing needs identical attributes across the merged parts
+      // الـinstancing محتاج نفس الخصائص في كل الأجزاء المدمجة
       for (const name of Object.keys(g.attributes)) {
         if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       }
@@ -77,7 +77,7 @@ function load(id) {
       parts.push({ geo: merged, mat });
     }
     if (!parts.length) return settle(false);
-    // stand it on the floor: the scans come in their own origin
+    // نوقفها على الأرض: السكات بتيجي بنقطة أصل خاصة بيها
     const minY = box.min.y;
     for (const p of parts) {
       p.geo.translate(0, -minY, 0);

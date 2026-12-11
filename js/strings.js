@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
-// strings.js — every piece of user-facing text lives here.
-// Two languages (EN / AR). Arabic is RTL; the UI flips automatically.
+// strings.js — كل نص بيشوفه المستخدم موجود هنا.
+// لغتين (إنجليزي / عربي). العربي من اليمين للشمال، و الواجهة بتتقلب لوحدها.
 // ------------------------------------------------------------------
 
 export const COMPANY_NAME = 'Yellow Corp';
@@ -436,7 +436,7 @@ export function t(key, vars) {
 /** Every node carrying data-i18n gets refreshed here. */
 export function syncLogo() {
   const rtl = isRTL();
-  // each pair: [logo image id, the English wordmark it replaces]
+  // كل زوج: [معرّف صورة اللوجو، الكلمة الإنجليزية اللي بيستبدلها]
   const pairs = [
     ['menuLogo', document.querySelector('#menu .brand')],
     ['loadLogo', document.querySelector('#loading .brand')],

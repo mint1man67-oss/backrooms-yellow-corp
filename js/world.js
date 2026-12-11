@@ -1,23 +1,22 @@
 // ------------------------------------------------------------------
-// world.js — builds the level you are standing in.
+// world.js — بيبني المرحلة اللي انت واقف فيها.
 //
-// A level is a grid of cells (see levels/common.js). We never build the
-// whole thing: the grid is cut into chunks of 10x10 cells, and only the
-// chunks around the player exist as meshes. Walk away and they are thrown
-// away. Each chunk is 5 draw calls (walls, floor, ceiling, light panels,
-// pipes), no matter how many walls it has, because the walls are one
-// InstancedMesh.
+// المرحلة شبكة خلايا (شوف levels/common.js). احنا عمرنا ما بنبني الشبكة
+// كلها: بنقسّمها لقطع ١٠×١٠ خلية، و القطع اللي حوالين اللاعب بس هي اللي
+// موجودة كمجسمات. تمشي بعيد، تتمسح. كل قطعة بتكلف ٥ رسمات (حيطان، أرضية،
+// سقف، لمبات، مواسير) مهما كان فيها حيطان، لأن الحيطان كلها InstancedMesh
+// واحد.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
 import { THEME_PROPS, preloadProps, propEntry } from './props3d.js';
 import { CELL, wallAt, inBounds } from './levels/common.js';
 
-const CHUNK = 10;                 // cells per chunk side
+const CHUNK = 10;                 // عدد الخلايا في ضلع القطعة
 const CHUNK_SIZE = CELL * CHUNK;
-const VIEW_RADIUS = 1;            // chunks kept around the player (3x3)
+const VIEW_RADIUS = 1;            // القطع المحفوظة حوالين اللاعب (٣×٣)
 
-// same cheap hash used for decoration placement
+// نفس الهاش الرخيص اللي بيتستخدم في توزيع الديكور
 function hash(x, y, s = 0) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -39,7 +38,7 @@ export class World {
     this.panelGeo = new THREE.BoxGeometry(CELL * 0.42, 0.06, CELL * 0.18);
     this.pipeGeo = new THREE.CylinderGeometry(0.09, 0.09, CHUNK_SIZE, 6, 1, true);
 
-    // lights: a small pool that follows the player, plus global fill
+    // الإضاءة: مجموعة صغيرة بتتحرك مع اللاعب، و زيادة نور عام
     this.lightPool = [];
     for (let i = 0; i < 6; i++) {
       const l = new THREE.PointLight(0xffe9a8, 0, 14, 1.8);
@@ -56,14 +55,14 @@ export class World {
     this._lightTimer = 0;
   }
 
-  // ---------------- level lifecycle ----------------
+  // ---------------- حياة المرحلة ----------------
   setLevel(level) {
     this.disposeLevel();
     this.level = level;
     this._buildMaterials(level.theme);
     this.ceilingHeight = level.ceilingHeight || 3.0;
 
-    // global lighting from the theme
+    // الإضاءة العامة من ثيم المرحلة
     this.ambient.color.setHex(level.theme.ambient.color);
     this.ambient.intensity = level.theme.ambient.intensity * 2.0;
     this.hemi.intensity = level.theme.ambient.intensity * 0.5;
@@ -72,13 +71,13 @@ export class World {
     this.scene.background = new THREE.Color(level.theme.fog.color);
     this.scene.fog = new THREE.FogExp2(level.theme.fog.color, level.theme.fog.density);
 
-    // flooded levels get one big water surface
+    // المراحل المغرقة بيبقى فيها سطح ماية واحد كبير
     if (level.water > 0) this._buildWater(level);
 
     this._buildExit(level);
 
-    // the theme's props download in the background; chunks already built get
-    // one rebuild when they land, so a level never waits on a desk
+    // أثاث الثيم بيتنزّل في الخلفية؛ القطع اللي اتبنت بتتبني تاني مرة واحدة
+    // لما الأثاث يوصل، فالمرحلة عمرها ما بتستنى مكتب
     this._propsPending = true;
     preloadProps(THEME_PROPS[level.theme.id] || []).then(() => {
       if (this.level !== level) return;
@@ -136,8 +135,8 @@ export class World {
         mat.map = t.map;
         mat.normalMap = t.normal;
         mat.roughnessMap = t.rough;
-        // the real scans carry a lot of bump; at 512 the normal map turns into
-        // sandpaper on a wall that fills the screen, so keep it gentle
+        // السكات الحقيقية فيها نتوءات كتير؛ على ٥١٢ الـnormal map بيبقى
+        // زيه زي ورق صنفرة على حيطة مالية الشاشة، فبنخففه
         mat.normalScale.set(0.45, 0.45);
       }
       return mat;
@@ -163,7 +162,7 @@ export class World {
       normal.repeat.set(w / 6, h / 6);
     }
     const base = new THREE.Color(level.theme.water ? level.theme.water.color : 0x2f4a3a);
-    base.multiplyScalar(2.2);   // water reads as a dark mirror without this
+    base.multiplyScalar(2.2);   // من غير كده الماية بتبان مراية غامقة
     const mat = new THREE.MeshStandardMaterial({
       color: base,
       normalMap: normal,
@@ -185,7 +184,7 @@ export class World {
     const cx = (level.exit.x + 0.5) * CELL;
     const cz = (level.exit.z + 0.5) * CELL;
 
-    // a glowing doorway standing in the cell
+    // باب مضيء واقف في الخلية
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(CELL * 0.55, this.ceilingHeight * 0.75, 0.12),
       this.mats.door,
@@ -193,7 +192,7 @@ export class World {
     frame.position.set(cx, this.ceilingHeight * 0.375, cz);
     g.add(frame);
 
-    // a light column so it can be spotted from far away
+    // عمود نور عشان يبان من بعيد
     const beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.35, 0.9, this.ceilingHeight, 10, 1, true),
       new THREE.MeshBasicMaterial({
@@ -221,20 +220,20 @@ export class World {
     return new THREE.Vector3((this.level.spawn.x + 0.5) * CELL, 0, (this.level.spawn.z + 0.5) * CELL);
   }
 
-  // ---------------- chunks ----------------
-  // real props: a few per chunk, one InstancedMesh per prop part
+  // ---------------- القطع ----------------
+  // أثاث حقيقي: شوية في كل قطعة، و InstancedMesh لكل جزء من الغرض
   _buildProps(g, xs, zs, xe, ze) {
     const ids = THEME_PROPS[this.level.theme.id] || [];
     if (!ids.length) return;
-    const placed = new Map();          // id -> [[x, z, rotY], ...]
-    let budget = 3;                    // props per chunk, keeps draw calls flat
+    const placed = new Map();          // المعرّف -> [[س، ص، الدوران], ...]
+    let budget = 3;                    // أغراض لكل قطعة، عشان عدد الرسمات يفضل ثابت
     for (let z = zs; z < ze && budget > 0; z++) {
       for (let x = xs; x < xe && budget > 0; x++) {
         if (hash(x, z, 21) > 0.11) continue;
         if (wallAt(this.level, x, z, 'E') || wallAt(this.level, x, z, 'S')) continue;
         const id = ids[Math.floor(hash(x, z, 22) * ids.length) % ids.length];
         if (!propEntry(id)) continue;
-        // face the nearest wall so nothing stands inside it
+        // يبص على أقرب حيطة عشان ما يقفش جواها
         let rot = 0;
         if (wallAt(this.level, x, z - 1, 'S')) rot = 0;
         else if (wallAt(this.level, x, z, 'S')) rot = Math.PI;
@@ -274,8 +273,8 @@ export class World {
     if (this.chunks.has(key) || !this.level) return;
     const level = this.level;
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
-    // clamp to the level: chunks that stick out are only built where the
-    // level actually is, so nothing is drawn outside the walls
+    // بنقصّر على حدود المرحلة: القطع اللي بتطلع برة بتتبني في الجزء اللي
+    // فيه المرحلة بس، فمفيش حاجة بتترسم برة الحيطة
     const xs = Math.max(0, x0), zs = Math.max(0, z0);
     const xe = Math.min(level.W, x0 + CHUNK), ze = Math.min(level.H, z0 + CHUNK);
     if (xe <= xs || ze <= zs) return;
@@ -283,7 +282,7 @@ export class World {
     const g = new THREE.Group();
     g.position.set(x0 * CELL, 0, z0 * CELL);
 
-    // ---- walls (one InstancedMesh for the whole chunk) ----
+    // ---- الحيطان (InstancedMesh واحد للقطعة كلها) ----
     const boxes = [];
     for (let z = zs; z < ze; z++) {
       for (let x = xs; x < xe; x++) {
@@ -303,7 +302,7 @@ export class World {
     wallMesh.instanceMatrix.needsUpdate = true;
     g.add(wallMesh);
 
-    // ---- floor + ceiling ----
+    // ---- الأرضية و السقف ----
     const spanX = (xe - xs) * CELL, spanZ = (ze - zs) * CELL;
     const midX = (xs + xe) / 2 * CELL - x0 * CELL;
     const midZ = (zs + ze) / 2 * CELL - z0 * CELL;
@@ -322,7 +321,7 @@ export class World {
 
     this._buildProps(g, xs, zs, xe, ze);
 
-    // ---- fluorescent panels ----
+    // ---- لمبات النيون ----
     const fixtures = [];
     const chance = (level.theme.light.chance) * (level.lightScale ?? 1);
     if (!level.dark && chance > 0) {
@@ -355,7 +354,7 @@ export class World {
     if (panels.instanceColor) panels.instanceColor.needsUpdate = true;
     g.add(panels);
 
-    // ---- pipes (garage levels) ----
+    // ---- المواسير (مراحل الجراج) ----
     if (level.pipes) {
       const count = 3;
       const pipes = new THREE.InstancedMesh(this.pipeGeo, this.mats.pipe, count);
@@ -391,13 +390,13 @@ export class World {
     this.chunks.delete(key);
   }
 
-  // ---------------- per-frame ----------------
+  // ---------------- كل فريم ----------------
   update(dt, playerPos) {
     if (!this.level) return;
     const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
     const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
 
-    let budget = 3; // never build more than 3 chunks per frame
+    let budget = 3; // ما نبنيش أكتر من ٣ قطع في الفريم الواحد
     for (let dz = -VIEW_RADIUS; dz <= VIEW_RADIUS && budget > 0; dz++) {
       for (let dx = -VIEW_RADIUS; dx <= VIEW_RADIUS && budget > 0; dx++) {
         const k = (pcx + dx) + ',' + (pcz + dz);
@@ -413,7 +412,7 @@ export class World {
       }
     }
 
-    // water shimmer
+    // لمعان الماية
     if (this.water && this.water.material.normalMap) {
       const t = performance.now() * 0.00006;
       this.water.material.normalMap.offset.set(t, t * 0.7);
@@ -425,7 +424,7 @@ export class World {
   _updateLights(dt, playerPos) {
     const t = performance.now() * 0.001;
 
-    // flicker the panels of the chunk the player is standing in
+    // رعشة لمبات القطعة اللي اللاعب واقف فيها
     const key = Math.floor(playerPos.x / CHUNK_SIZE) + ',' + Math.floor(playerPos.z / CHUNK_SIZE);
     const chunk = this.chunks.get(key);
     if (chunk && chunk.panels.instanceColor && chunk.fixtures.length) {
@@ -465,7 +464,7 @@ export class World {
     }
   }
 
-  // ---------------- queries ----------------
+  // ---------------- استعلامات ----------------
   isWallEdge(x, z, dir) {
     if (!this.level) return true;
     return !!wallAt(this.level, x, z, dir);

@@ -1,16 +1,15 @@
 // ------------------------------------------------------------------
-// levels/common.js — the shared "grid" every level generator writes into.
+// levels/common.js — الشبكة المشتركة اللي كل مولّد مراحل بيكتب فيها.
 //
-// A level is a grid of cells. Instead of storing solid cells, we store the
-// WALLS BETWEEN cells, because that is what the renderer and the collision
-// code need:
+// المرحلة شبكة خلايا. بدل ما نخزّن الخلايا المصمتة، بنخزّن الحيطان اللي
+// بين الخلايا، لأن ده اللي الرسم و التصادم محتاجينه:
 //   E[i] = 1  ->  a wall on the east side of cell (x, z)
 //   S[i] = 1  ->  a wall on the south side of cell (x, z)
-// Anything outside the grid counts as a wall, so a level is always closed.
+// أي حاجة برة الشبكة بتتحسب حيطة، فالمرحلة مقفولة دايماً.
 // ------------------------------------------------------------------
 
-export const CELL = 3.2;        // metres per cell
-export const WALL_H = 3.0;      // default ceiling height
+export const CELL = 3.2;        // متر لكل خلية
+export const WALL_H = 3.0;      // ارتفاع السقف الافتراضي
 
 export function createLevel(W, H, meta = {}) {
   const n = W * H;
@@ -21,8 +20,8 @@ export function createLevel(W, H, meta = {}) {
     spawn: { x: 1, z: 1 },
     exit: { x: W - 2, z: H - 2 },
     water: 0,          // > 0 means the floor is flooded to this height
-    dark: false,       // true => no ceiling lights, flashlight only
-    pipes: false,      // true => pipes along the ceiling
+    dark: false,       // true => مفيش لمبات سقف، الكشاف بس
+    pipes: false,      // true => مواسير على السقف
     generator: 'unknown',
     index: 0,
     ...meta,
@@ -243,7 +242,7 @@ function linkOrphanRooms(l) {
   let main = regions.find(spawnIn);
   if (!main) main = regions[0];
   if (!spawnIn(main)) {
-    // the spawn is sealed in a pocket: dig out to the main floor first
+    // مكان البداية بيطلع مقفول في جيب: بنحفره للأرضية الرئيسية الأول
     const field = openField(l, main.cells);
     let from = l.spawn, fromD = Infinity;
     for (const c of main.cells) {
@@ -251,7 +250,7 @@ function linkOrphanRooms(l) {
       if (d < fromD) { fromD = d; from = c; }
     }
     carveCorridor(l, l.spawn, from);
-    return; // the corridor changed the map; the next pass sees the new regions
+    return; // الممر غيّر الخريطة؛ المرور الجاي بيشوف المناطق الجديدة
   }
   const field = openField(l, main.cells);
   for (const r of regions) {
@@ -276,8 +275,8 @@ function linkOrphanRooms(l) {
  */
 export function ensureSolvable(l) {
   closeBorder(l);
-  // three passes is plenty: the first digs the spawn out, the second joins the
-  // rooms, the third catches anything the new doorways boxed in
+  // تلات مرورات كفاية: الأول بيحفر مكان البداية، التاني بيوصل الأوض،
+  // و التالت بيلقط أي حاجة الأبواب الجديدة قفلتها
   for (let pass = 0; pass < 3; pass++) linkOrphanRooms(l);
   if (!bfs(l, l.spawn, l.exit)) carveCorridor(l, l.spawn, l.exit);
   const path = bfs(l, l.spawn, l.exit);

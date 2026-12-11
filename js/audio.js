@@ -1,19 +1,18 @@
 // ------------------------------------------------------------------
-// audio.js — every sound in the game is a real recording.
+// audio.js — كل صوت في اللعبة تسجيل حقيقي.
 //
-// The files live in assets/audio/ (ogg, mono, 44.1 kHz). Their sources and
-// licences are in assets/originals/audio/LICENSES.md and on the credits
-// screen. Nothing here is synthesised any more: the old Web Audio oscillators
-// and noise buffers were replaced by these recordings.
+// الملفات في assets/audio/ (ogg، مونو، ٤٤.١ كيلوهرتز). مصادرها و تراخيصها
+// في assets/originals/audio/LICENSES.md و على شاشة الكريدت. مفيش أي حاجة
+// متولّدة هنا خلاص: المذبذبات و الضوضاء القديمة اتبدلت بالتسجيلات دي.
 //
-// The browser will not start audio before a click, so init() is called from
-// the first tap and only then are the files fetched and decoded.
+// المتصفح مش بيشغّل صوت قبل ما تدوس، فالدالة init() بتتنادى من أول دوسة،
+// و بعدها بس الملفات بتتنزّل و تتفك.
 // ------------------------------------------------------------------
 
 const BASE = './assets/audio/';
 
-// one entry per sound, with a little pitch variation so repeats do not sound
-// like a loop pedal
+// مدخل لكل صوت، مع تغيير بسيط في الطبقة (pitch) عشان التكرار ما يبانش
+// كأنه أسطوانة مشروخة
 const FILES = {
   hum: ['amb_hum_loop.ogg'],
   roomtone: ['amb_roomtone_loop.ogg'],
@@ -37,8 +36,8 @@ export class AudioEngine {
     this.ctx = null;
     this.ready = false;
     this.muted = false;
-    this.buffers = {};       // name -> AudioBuffer[]
-    this.loops = {};         // name -> { src, gain }
+    this.buffers = {};       // الاسم -> AudioBuffer[]
+    this.loops = {};         // الاسم -> { src, gain }
   }
 
   /** Must be called from a click/keypress (browsers block audio before that). */
@@ -52,8 +51,8 @@ export class AudioEngine {
     this.master.gain.value = 0.9;
     this.master.connect(this.ctx.destination);
 
-    // the two room loops get their own gain so a theme can lean on one or the
-    // other without touching anything else
+    // التكرارين بتوع الأوضة ليهم مكبّر صوت لوحدهم، عشان الثيم يقدر يعتمد
+    // على واحد منهم من غير ما يلمس أي حاجة تانية
     this.humGain = this.ctx.createGain();
     this.humGain.gain.value = 0.05;
     this.humGain.connect(this.master);
@@ -76,7 +75,7 @@ export class AudioEngine {
           const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
           list.push(buf);
         } catch (e) {
-          // a missing file must never take the game down: that sound is silent
+          // ملف ناقص مستحيل يوقّع اللعبة: الصوت ده يبقى ساكت بس
           console.warn('audio missing:', file);
         }
       }

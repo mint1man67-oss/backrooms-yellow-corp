@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
-// player.js — first person controller.
-// WASD move, mouse look (Pointer Lock), Shift sprint, F flashlight.
-// Collision is a circle pushed out of the wall boxes by world.resolve().
+// player.js — تحكم اللاعب من منظور أول شخص.
+// WASD للمشي، الماوس للنظر (Pointer Lock)، Shift للجري، F للكشاف.
+// التصادم دايرة صغيرة بتتدفع برة الحيطة عن طريق world.resolve().
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -27,15 +27,15 @@ export class Player {
     this.stepAccum = 0;
     this.locked = false;
     this.enabled = false;
-    this.speedScale = 1;      // < 1 when walking through water
+    this.speedScale = 1;      // أقل من ١ لما تمشي في الماية
     this.inWater = false;
     this.keys = Object.create(null);
-    this.touchMove = null;      // {f, s} from the on-screen stick, -1..1
-    this.touchSprint = false;   // stick pushed to the edge
-    this.sensitivity = 1;   // scaled by the settings slider
+    this.touchMove = null;      // {f, s} من العصاية اللي على الشاشة، من -١ لـ١
+    this.touchSprint = false;   // العصاية متزوقة لآخرها = جري
+    this.sensitivity = 1;   // بتتظبط من شريط الحساسية في الإعدادات
     this._onStep = null;
 
-    // ---- flashlight ----
+    // ---- الكشاف ----
     this.flashlight = new THREE.SpotLight(0xfff2d0, 0, 26, 0.42, 0.45, 1.4);
     this.flashlight.visible = false;
     this.flashTarget = new THREE.Object3D();
@@ -43,7 +43,7 @@ export class Player {
     this.flashlight.target = this.flashTarget;
     this.flashOn = false;
 
-    // a very faint light around the player: eyes adjusting to the dark
+    // نور خفيف جداً حوالين اللاعب: العين بتتعود على الضلمة
     this.fillLight = new THREE.PointLight(0xffeccc, 2.4, 8, 2);
     scene.add(this.fillLight);
 
@@ -100,16 +100,16 @@ export class Player {
 
   update(dt) {
     if (!this.enabled) { this._updateFlashlight(); return; }
-    dt = Math.min(dt, 0.05); // never let a long frame teleport the player
+    dt = Math.min(dt, 0.05); // ما نسمحش لفريم طويل إنه ينقل اللاعب فجأة
 
-    // ---- direction from WASD, relative to where we are looking ----
+    // ---- اتجاه الحركة من WASD، بالنسبة لمكان ما بنبص له ----
     let f = 0, s = 0;
     if (this.keys['KeyW'] || this.keys['ArrowUp']) f += 1;
     if (this.keys['KeyS'] || this.keys['ArrowDown']) f -= 1;
     if (this.keys['KeyD'] || this.keys['ArrowRight']) s += 1;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) s -= 1;
 
-    // ---- on-screen stick (phones): same axes as WASD ----
+    // ---- العصاية على الشاشة (الموبايل): نفس محاور WASD ----
     if (this.touchMove) {
       f += this.touchMove.f;
       s += this.touchMove.s;
@@ -118,7 +118,7 @@ export class Player {
     const moving = Math.abs(f) > 0.02 || Math.abs(s) > 0.02;
     const wantSprint = this.isSprinting && moving && this.stamina > 2;
 
-    // ---- stamina ----
+    // ---- النفس (الستامينا) ----
     if (wantSprint) {
       this.stamina = Math.max(0, this.stamina - 24 * dt);
       this.staminaCooldown = 1.2;
@@ -145,7 +145,7 @@ export class Player {
     const dist = Math.hypot(dx, dz);
     this.walked += dist;
 
-    // ---- footsteps ----
+    // ---- خطوات الرجل ----
     if (dist > 0.0001) {
       this.stepAccum += dist;
       const stride = wantSprint ? 1.55 : 1.9;

@@ -1,9 +1,9 @@
 // ------------------------------------------------------------------
-// lobby.js — the waiting room between levels.
+// lobby.js — غرفة الانتظار بين المراحل.
 //
-// A small clean office with a locked door, a desk, a vending machine and
-// your own reflection standing in the middle: suit colour, hat, name tag.
-// The door only opens when the player hits READY.
+// مكتب صغير نضيف فيه باب مقفول، مكتب، ماكينة مشروبات، و انت واقف في النص
+// بشكل بتاعك: لون البدلة، الطاقية، و شارة الاسم. الباب ما يفتحش غير لما
+// اللاعب يدوس READY.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -69,7 +69,7 @@ export class Lobby {
     this.built = true;
     const g = this.group;
 
-    // floor / ceiling / walls: 14 x 14 room, door on the -Z wall
+    // الأرضية / السقف / الحيطان: أوضة ١٤×١٤، و الباب في حيطة -Z
     const floorMat = this._material('carpet', 0x9a8f74, 6);
     const wallMat = this._material('wallpaper', 0xd7c68a, 4);
     const ceilMat = this._material('ceiling', 0xe4e0cf, 4);
@@ -95,7 +95,7 @@ export class Lobby {
     mkWall(Math.PI / 2, -7, 0);
     mkWall(-Math.PI / 2, 7, 0);
 
-    // the door: a dark slab that slides up
+    // الباب: بلاطة غامقة بتطلع لفوق
     this.door = new THREE.Group();
     const slabMat = new THREE.MeshStandardMaterial({ color: 0x3a3f35, roughness: 0.7, metalness: 0.3 });
     const slab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.6, 0.18), slabMat);
@@ -108,7 +108,7 @@ export class Lobby {
     this.door.position.set(0, 0, -6.85);
     g.add(this.door);
 
-    // props
+    // الأغراض
     const place = (key, x, y, z, rotY = 0, scale = 1) => {
       const src = this.props[key];
       if (!src) return null;
@@ -127,7 +127,7 @@ export class Lobby {
     place('troffer', 0, 2.96, -2.2, 0, 1);
     place('troffer', 0, 2.96, 2.2, 0, 1);
 
-    // lights
+    // الإضاءة
     const amb = new THREE.AmbientLight(0xfff4d0, 0.5);
     g.add(amb);
     const key = new THREE.PointLight(0xfff0c0, 3.4, 16, 2);
@@ -141,13 +141,13 @@ export class Lobby {
     this.avatar.position.set(2.15, 0, 1.05);
     this.avatar.rotation.y = -0.55;
     g.add(this.avatar);
-    // two of the company's workers waiting with you
+    // اتنين من عمال الشركة مستنيين معاك
     addWorker(g, -1.3, 2.3, 2.7);
     addWorker(g, -2.5, 1.2, 1.5, 'lowpoly');
     const workLight = new THREE.PointLight(0xfff6dc, 1.1, 7, 2);
     workLight.position.set(-1.6, 2.3, 2.6);
     g.add(workLight);
-    // a small fill light so the employee is not a black shape
+    // نور خفيف عشان الموظف ما يبقاش شكل أسود
     const fill = new THREE.PointLight(0xfff2cf, 1.6, 9, 2);
     fill.position.set(2.15, 2.55, 2.3);
     g.add(fill);
@@ -163,17 +163,17 @@ export class Lobby {
       a.add(m);
       return m;
     };
-    box(0.52, 0.62, 0.3, 0, 1.18, 0, suitMat);            // torso
-    box(0.34, 0.34, 0.3, 0, 1.66, 0, skinMat);            // head
-    box(0.14, 0.6, 0.14, -0.34, 1.15, 0, suitMat);        // arms
+    box(0.52, 0.62, 0.3, 0, 1.18, 0, suitMat);            // الجسم
+    box(0.34, 0.34, 0.3, 0, 1.66, 0, skinMat);            // الراس
+    box(0.14, 0.6, 0.14, -0.34, 1.15, 0, suitMat);        // الدراعات
     box(0.14, 0.6, 0.14, 0.34, 1.15, 0, suitMat);
-    box(0.17, 0.85, 0.17, -0.13, 0.43, 0, suitMat);       // legs
+    box(0.17, 0.85, 0.17, -0.13, 0.43, 0, suitMat);       // الرجلين
     box(0.17, 0.85, 0.17, 0.13, 0.43, 0, suitMat);
-    // name tag
+    // شارة الاسم
     const tag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.01), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
     tag.position.set(0.16, 1.34, 0.16);
     a.add(tag);
-    // flashlight in hand
+    // الكشاف في الإيد
     const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x222222 }));
     torch.position.set(0.36, 0.85, 0.06);
     torch.rotation.x = Math.PI / 2;
@@ -209,7 +209,7 @@ export class Lobby {
 
   setCosmetics(cos) {
     if (!this.built) return;
-    // rebuild the avatar cheaply: swap the suit colour and the hat
+    // إعادة بناء الشكل بتكلفة قليلة: نغيّر لون البدلة و الطاقية
     this.avatar.traverse((o) => {
       if (o.isMesh && o.material && o.material.color && o.geometry.parameters && o.geometry.parameters.height === 0.62) {
         o.material.color.set(cos.suit);
@@ -241,7 +241,7 @@ export class Lobby {
   update(dt) {
     if (!this.group.visible) return;
     this.t += dt;
-    // slow drift so the room feels alive behind the UI
+    // حركة بطيئة عشان الأوضة تبان حية ورا الواجهة
     if (this.avatar) this.avatar.rotation.y = 0.5 + Math.sin(this.t * 0.35) * 0.06;
   }
 }

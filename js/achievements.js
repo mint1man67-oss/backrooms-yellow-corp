@@ -1,8 +1,8 @@
 // ------------------------------------------------------------------
-// achievements.js — data-driven list. Each entry says how to test it.
+// achievements.js — ليستة إنجازات مبنية على بيانات. كل إنجاز بيقول إزاي يتفحص.
 //
-// The game keeps a `stats` object (see game.js) and calls checkAll().
-// Hidden achievements show as "???" until they are unlocked.
+// اللعبة بتحفظ كائن `stats` (شوف game.js) و بتنادي checkAll().
+// الإنجازات المخفية بتظهر "???" لحد ما تفتحها.
 // ------------------------------------------------------------------
 
 export const ACHIEVEMENTS = [

@@ -1,10 +1,11 @@
 // ------------------------------------------------------------------
-// monsters.js — the residents.
+// monsters.js — سكان المكان.
 //
-// Six behaviours, all cheap: grid maths only, no Three.js raycasts.
-// think() runs at ~5 Hz (state, path, targets); step() runs every frame
-// and only walks along the path it was given. Pathfinding is throttled
-// to 0.75 s per monster, and the level caps how many may hunt at once.
+// ست سلوكيات، كلها رخيصة: حسابات على الشبكة بس، من غير أي raycast من
+// Three.js. الدالة think() بتشتغل ٥ مرات في الثانية (الحالة، المسار،
+// الهدف)، و step() بتشتغل كل فريم و بتمشي على المسار اللي اتدّلها عليه.
+// حساب المسار متقسم على ٠.٧٥ ثانية لكل وحش، و المرحلة بتحدد أقصى عدد
+// وحوش بيطاردوا في نفس الوقت.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -50,9 +51,9 @@ export const MONSTER_DEFS = {
   },
 };
 
-const HUNT_SIGHT = 0.62;       // how close to the view centre counts as "looked at"
-const REPATH = 0.75;           // seconds between A* runs, per monster
-const PATROL_SPEED = 0.42;     // fraction of its speed while wandering
+const HUNT_SIGHT = 0.62;       // قد إيه قريب من نص النظر عشان يتحسب "بيتبص له"
+const REPATH = 0.75;           // الثواني بين كل حساب مسار و التاني، لكل وحش
+const PATROL_SPEED = 0.42;     // نسبة من سرعته و هو بيلف من غير هدف
 
 export class Monster {
   constructor(scene, world, audio, type) {
@@ -90,7 +91,7 @@ export class Monster {
 
   onCatch(fn) { this._onCatch = fn; }
 
-  // ---------------- look ----------------
+  // ---------------- الشكل ----------------
   _build() {
     const g = new THREE.Group();
     this.body = g;
@@ -144,7 +145,7 @@ export class Monster {
         box(0.3, 0.75, 0.3, 0.28, 0.36, 0);
         eyes(2.0, -0.28, 0.13, 0.06);
         break;
-      default: // watcher
+      default: // المراقب
         box(0.5, 1.15, 0.3, 0, 1.2, 0);
         box(0.3, 0.36, 0.3, 0, 1.95, 0.02);
         box(0.11, 1.35, 0.11, -0.33, 1.05, 0.02);
@@ -158,7 +159,7 @@ export class Monster {
     this.model = g;
   }
 
-  // ---------------- lifecycle ----------------
+  // ---------------- دورة الحياة ----------------
   spawn(cellX, cellZ, speedMult = 1, hunting = false) {
     this.pos.set(cellX * CELL + CELL / 2, 0, cellZ * CELL + CELL / 2);
     this.path = [];
@@ -199,9 +200,9 @@ export class Monster {
     const toPlayerX = playerPos.x - this.pos.x;
     const toPlayerZ = playerPos.z - this.pos.z;
     const inv = dist > 0.001 ? 1 / dist : 0;
-    // how much the player's view cone covers this monster
+    // قد إيه الوحش ده جوه مخروط نظر اللاعب
     const fx = Math.sin(playerYaw), fz = Math.cos(playerYaw);
-    const facing = -(toPlayerX * inv * fx + toPlayerZ * inv * fz); // 1 = straight ahead
+    const facing = -(toPlayerX * inv * fx + toPlayerZ * inv * fz); // ١ = قدامك بالظبط
     const lookedAt = seen && facing > HUNT_SIGHT;
 
     let want = false;
@@ -209,7 +210,7 @@ export class Monster {
 
     switch (this.type) {
       case 'watcher':
-        // freezes under your gaze, closes in the moment you look away
+        // بيتجمد و انت بتبص له، و بيقرب في اللحظة اللي تبص فيها بعيد
         if (lookedAt) { this.frozen = true; }
         else {
           this.frozen = false;
@@ -234,7 +235,7 @@ export class Monster {
         if (dist < 10 && (inWater || dist < 5)) { want = true; goal = [px, pz]; this.submerged = false; }
         else if (dist > 14) this.submerged = true;
         if (this.submerged && !this.path.length) {
-          // drift between water cells so it is never in the same spot twice
+          // بيتنقل بين خلايا الماية عشان ما يبقاش في نفس المكان مرتين
           const n = this._randomNeighbour(ex, ez);
           if (n) this.path = [n];
         }
@@ -264,7 +265,7 @@ export class Monster {
 
     this.group.visible = !this.submerged;
 
-    // pathing, throttled
+    // حساب المسار، متقسم على وقت
     this.repath -= 0.2;
     if (this.repath <= 0) {
       this.repath = REPATH;
@@ -282,7 +283,7 @@ export class Monster {
   step(dt, ctx) {
     if (!this.active) return;
     if (this.frozen) {
-      // the watcher is pinned by your gaze; it still turns to face you
+      // المراقب بيتثبت و انت بتبص له، بس بيلف يبص عليك
       this._face(ctx.playerPos, dt);
       return;
     }
@@ -303,7 +304,7 @@ export class Monster {
         this._footstep(s, ctx);
       }
     } else if (hunting) {
-      // straight line when there is no path (same cell, or charging)
+      // خط مستقيم لما مفيش مسار (نفس الخلية، أو بيهجم)
       const dx = ctx.playerPos.x - this.pos.x, dz = ctx.playerPos.z - this.pos.z;
       const d = Math.hypot(dx, dz);
       if (d > 0.05) {
@@ -328,7 +329,7 @@ export class Monster {
       this.stepTimer = 0;
       if (this.audio) this.audio.entityStep(this.distanceTo(ctx.playerPos));
     }
-    // a light bob so it reads as walking
+    // اهتزاز خفيف عشان يبان كأنه بيمشي
     this.model.position.y = Math.sin(this.stepPhase * 2.2) * 0.03;
   }
 

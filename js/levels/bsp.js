@@ -1,8 +1,7 @@
 // ------------------------------------------------------------------
-// levels/bsp.js — Generator 3: rooms off long hallways.
-// The space is split recursively (binary space partitioning) into rooms.
-// Rooms are then chained together with corridors, which produces long
-// hallways, lots of doorways and plenty of dead ends.
+// levels/bsp.js — المولّد ٣: أوض متفرعة من طرقة طويلة.
+// المساحة بتتقسم على نفسها (تقسيم ثنائي) لـأوض. بعدها الأوض بتتوصل ببعضها
+// بممرات، فالنتيجة طرق طويلة، أبواب كتير، و نهايات مقفولة كتير.
 // ------------------------------------------------------------------
 
 import {
@@ -38,7 +37,7 @@ export function generate(rng, index, size) {
   const rooms = [];
   split({ x0: 1, z0: 1, x1: W - 2, z1: H - 2 }, rng, rooms, 0);
 
-  // hollow out every room
+  // تفريغ كل أوضة
   for (const r of rooms) {
     for (let z = r.z0; z <= r.z1; z++) {
       for (let x = r.x0; x <= r.x1; x++) {
@@ -48,21 +47,21 @@ export function generate(rng, index, size) {
     }
   }
 
-  // chain the rooms with corridors => hallways + dead ends
+  // ربط الأوض بممرات => طرق + نهايات مقفولة
   for (let i = 1; i < rooms.length; i++) {
     const a = rooms[i - 1], b = rooms[i];
     const from = { x: rng.int(a.x0, a.x1), z: rng.int(a.z0, a.z1) };
     const to = { x: rng.int(b.x0, b.x1), z: rng.int(b.z0, b.z1) };
     carveCorridor(level, from, to);
   }
-  // a couple of extra doors so the chain is not the only route
+  // كام باب زيادة عشان السلسلة ما تبقاش الطريق الوحيد
   for (let i = 2; i < rooms.length; i += 3) {
     const a = rooms[i], b = rooms[Math.max(0, i - 2)];
     carveCorridor(level, { x: rng.int(a.x0, a.x1), z: rng.int(a.z0, a.z1) },
       { x: rng.int(b.x0, b.x1), z: rng.int(b.z0, b.z1) });
   }
 
-  // dead ends: short stubs poking out of random rooms
+  // نهايات مقفولة: أجزاء قصيرة طالعة من أوض عشوائية
   for (let i = 0; i < 6; i++) {
     const r = rng.pick(rooms);
     const x = rng.int(r.x0, r.x1), z = rng.int(r.z0, r.z1);

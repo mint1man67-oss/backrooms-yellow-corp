@@ -1,10 +1,10 @@
 // ------------------------------------------------------------------
-// messages.js — what the company says to you.
+// messages.js — اللي الشركة بتقوله لك.
 //
-// Two channels:
+// قناتين:
 //   PA        the lobby intercom before every level (cycle/level ranged)
 //   EMAILS    the lobby terminal, one thread unlocked per level
-// Add an entry to add a message; the picker filters by cycle and level.
+// ضيف مدخل عشان تضيف رسالة؛ الاختيار بيفلتر حسب الدورة و المرحلة.
 // ------------------------------------------------------------------
 
 export const PA_MESSAGES = [

@@ -1,15 +1,16 @@
 // ------------------------------------------------------------------
-// shop.js — what the company will sell you before you go back in.
+// shop.js — اللي الشركة بتبيعهولك قبل ما ترجع تاني.
 //
-// Prices follow the economy sheet: a rough cycle buys consumables, a
-// clean cycle buys one permanent. The silly items are cheap on purpose.
+// الأسعار ماشية على جدول الاقتصاد: دورة تعبانة تجيب حاجات تستهلك، و دورة
+// نضيفة تجيب حاجة دائمة. الحاجات الهزلية رخيصة عن قصد.
 // ------------------------------------------------------------------
 
 import { store, spendMoney, writeSave } from './save.js';
 
 
-// Icon file per item (Tabler Icons, MIT) and the numbers shown in the shop
-// detail panel. Pure data: no DOM, no Three.js, so a port can reuse it as is.
+// ملف الأيقونة لكل غرض (Tabler Icons، رخصة MIT) و الأرقام اللي بتظهر في
+// لوحة التفاصيل. بيانات خالصة: مفيش DOM و لا Three.js، فأي نسخة تانية
+// (زي Godot) تقدر تعيد استخدامها زي ما هي.
 export const SHOP_ICON = {
   almond_water: 'bottle', battery: 'battery', glowstick: 'lamp', decoy: 'speakerphone',
   scanner: 'radar', shield: 'shield', carry: 'backpack', soles: 'shoe', boots: 'walk',
@@ -168,8 +169,8 @@ export function consume(id) {
   return true;
 }
 
-// Mystery box price. First box of a cycle is free, then it climbs with
-// every box opened. Pure, so the shop row and the box itself cannot disagree.
+// سعر صندوق المفاجآت. أول صندوق في الدورة مجاني، بعدها السعر بيزيد مع كل
+// صندوق. دالة خالصة، فسطر المتجر و الصندوق نفسه مستحيل يختلفوا.
 export function mysteryBoxPrice(boxesOpened, freeThisCycle) {
   return freeThisCycle ? 0 : 800 + (boxesOpened || 0) * 250;
 }

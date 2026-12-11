@@ -1,8 +1,8 @@
 // ------------------------------------------------------------------
-// main.js — boot, render loop, and the auto-quality watchdog.
+// main.js — التشغيل، حلقة الرسم، و مراقب الجودة التلقائي.
 //
-// Everything about "what happens" lives in game.js; this file only sets
-// up the renderer and pumps frames.
+// كل حاجة عن "اللي بيحصل" في game.js؛ الملف ده بس بيظبط الرسم و بيدوّر
+// الفريمات.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';
@@ -90,8 +90,8 @@ async function boot() {
   camera.position.set(0.2, 1.72, 4.6);
   clock = new THREE.Clock();
 
-  // monster-proximity distortion, from the shared fx module: one extra pass,
-  // and it disables itself when nothing is within 25 m
+  // تشويش قرب الوحوش، من موديول التأثيرات المشترك: باس زيادة واحد، و
+  // بيعطّل نفسه لما مفيش حاجة في حدود ٢٥ متر
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new OutputPass());
@@ -99,12 +99,12 @@ async function boot() {
   distortion.setReduceEffects(store.fx === 'off' ? 'off' : store.fx === 'reduced');
   composer.addPass(distortion.pass);
 
-  // positional audio from the shared fx module: one breathing loop per monster,
-  // panned by where it actually stands, muffled when a wall is between you
+  // صوت مكاني من موديول التأثيرات: حلقة نفس واحدة لكل وحش، متوزّعة على
+  // حسب مكانه الحقيقي، و مكتومة لو فيه حيطة بينكم
   try {
     spatial = createAudio3D(camera, {
       basePath: 'assets/audio/',
-      panningModel: 'equalpower',   // cheap enough for a weak machine
+      panningModel: 'equalpower',   // رخيص على جهاز ضعيف
       masterVolume: 0.8,
       maxDistance: 45,
     });

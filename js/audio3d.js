@@ -19,12 +19,12 @@ export function createAudio3D(camera, options = {}) {
   const opts = {
     basePath: '',
     masterVolume: 0.9,
-    refDistance: 1.6,       // distance at which volume starts dropping
+    refDistance: 1.6,       // المسافة اللي الصوت يبدأ ينزل بعدها
     rolloffFactor: 1.4,
     maxDistance: 80,
     panningModel: 'HRTF',   // 'equalpower' is cheaper on weak hardware
-    autoUnlock: true,       // resume the context on the first user gesture
-    occlusionCutoff: 520,   // low-pass cutoff (Hz) at occlusion = 1
+    autoUnlock: true,       // يشغّل الصوت مع أول لمسة من المستخدم
+    occlusionCutoff: 520,   // تردد القطع (هرتز) عند حجب كامل
     compressor: true,
     ...options,
   };
@@ -35,9 +35,9 @@ export function createAudio3D(camera, options = {}) {
   let unlocked = false;
   let masterVolume = opts.masterVolume;
 
-  const buffers = new Map();   // name -> AudioBuffer (or AudioBuffer[])
-  const pending = new Set();   // handles waiting for a user gesture
-  const active = new Set();    // live handles
+  const buffers = new Map();   // الاسم -> AudioBuffer (أو مصفوفة)
+  const pending = new Set();   // أجزاء مستنية لمسة من المستخدم
+  const active = new Set();    // الأجزاء الشغالة دلوقتي
   const unlockCbs = new Set();
   let handleSeq = 0;
 
@@ -100,9 +100,9 @@ export function createAudio3D(camera, options = {}) {
     if (!c) return;
     cam.updateMatrixWorld();
     const m = cam.matrixWorld.elements;
-    // world position from the matrix (cheap, no Vector3 allocation)
+    // مكان في العالم من المصفوفة (رخيص، من غير إنشاء Vector3)
     _pos.x = m[12]; _pos.y = m[13]; _pos.z = m[14];
-    // camera looks down -Z; matrix columns are the world basis vectors
+    // الكاميرا بتبص على -Z؛ أعمدة المصفوفة هي متجهات الأساس في العالم
     _fwd.x = -m[8]; _fwd.y = -m[9]; _fwd.z = -m[10];
     _up.x = m[4]; _up.y = m[5]; _up.z = m[6];
     const l = c.listener;
@@ -117,7 +117,7 @@ export function createAudio3D(camera, options = {}) {
       l.upX.setTargetAtTime(_up.x, t, 0.02);
       l.upY.setTargetAtTime(_up.y, t, 0.02);
       l.upZ.setTargetAtTime(_up.z, t, 0.02);
-    } else { // Safari < 14.1
+    } else { // سفاري أقدم من ١٤.١
       l.setPosition(_pos.x, _pos.y, _pos.z);
       l.setOrientation(_fwd.x, _fwd.y, _fwd.z, _up.x, _up.y, _up.z);
     }
@@ -185,7 +185,7 @@ export function createAudio3D(camera, options = {}) {
         for (let i = 0; i < n; i++) {
           const t = i / sr;
           const env = Math.exp(-t * 26);
-          lp += (noise() - lp) * 0.22;          // soft carpet thud
+          lp += (noise() - lp) * 0.22;          // دبّة خفيفة على الموكيت
           const thump = Math.sin(2 * Math.PI * 62 * t) * Math.exp(-t * 18) * 0.5;
           d[i] = (lp * 0.9 + thump) * env * 0.7;
         }
@@ -200,9 +200,9 @@ export function createAudio3D(camera, options = {}) {
           let s = 0;
           for (let k = 1; k <= 7; k++) s += Math.sin(2 * Math.PI * f0 * k * vib * t) / k;
           s = s * 0.5 + noise() * 0.35;
-          // slow "breathing" amplitude so the loop has movement
+          // سعة "تنفّس" بطيئة عشان الحلقة يبقى فيها حركة
           const amp = 0.55 + 0.45 * Math.sin(2 * Math.PI * 0.55 * t);
-          const edge = Math.min(1, t / 0.02, (n / sr - t) / 0.02); // no loop click
+          const edge = Math.min(1, t / 0.02, (n / sr - t) / 0.02); // من غير طقطقة في نهاية الحلقة
           d[i] = Math.tanh(s * 1.4) * amp * 0.5 * edge;
         }
       });
@@ -212,7 +212,7 @@ export function createAudio3D(camera, options = {}) {
         let ph = 0;
         for (let i = 0; i < n; i++) {
           const t = i / sr;
-          const f = 380 * Math.exp(-t * 1.6) + 110;     // creak sweep down
+          const f = 380 * Math.exp(-t * 1.6) + 110;     // صرير نازل في الطبقة
           ph += (2 * Math.PI * f) / sr;
           const body = Math.sin(ph) * 0.5 + Math.sin(ph * 2.01) * 0.2;
           const grit = noise() * 0.25 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 23 * t));
@@ -241,7 +241,7 @@ export function createAudio3D(camera, options = {}) {
     if (b) return b;
     if (DEFAULT_SYNTHS.indexOf(name) !== -1) {
       const s = synthBuffer(name);
-      if (s) { buffers.set(name, s); return s; }   // cache it
+      if (s) { buffers.set(name, s); return s; }   // نخزنه
     }
     return null;
   }
@@ -259,7 +259,7 @@ export function createAudio3D(camera, options = {}) {
       occlusion: clamp01(o.occlusion || 0),
       volume: o.volume === undefined ? 1 : o.volume,
       rate: o.rate === undefined ? 1 : o.rate,
-      // filled in by start()
+      // بتتملى في start()
       source: null, gain: null, filter: null, panner: null,
       setPosition(v) { setPos(this, v); return this; },
       setOcclusion(x) { this.occlusion = clamp01(x); if (this.filter) applyOcclusion(this, 0.05); return this; },
@@ -290,7 +290,7 @@ export function createAudio3D(camera, options = {}) {
     if (!handle.filter || !ctx) return;
     const f = opts.occlusionCutoff + (20000 - opts.occlusionCutoff) * Math.pow(1 - handle.occlusion, 2);
     handle.filter.frequency.setTargetAtTime(Math.min(20000, f), ctx.currentTime, tc || 0.08);
-    // a wall also eats some level, on top of distance falloff
+    // الحيطة كمان بتاكل من الصوت، فوق تناقص المسافة
     handle.gain.gain.setTargetAtTime(handle.volume * (1 - 0.35 * handle.occlusion), ctx.currentTime, tc || 0.08);
   }
 
@@ -410,7 +410,7 @@ export function createAudio3D(camera, options = {}) {
     get state() { return ctx ? ctx.state : 'uninitialized'; },
     get locked() { return !unlocked; },
     get activeCount() { return active.size; },
-    get master() { return master; },   // for analysers / metering
+    get master() { return master; },   // للمحللات و قياس المستوى
     get unlockCbs() { return unlockCbs; },
     unlock,
     onUnlock(cb) { if (unlocked) { cb(); return () => {}; } unlockCbs.add(cb); return () => unlockCbs.delete(cb); },

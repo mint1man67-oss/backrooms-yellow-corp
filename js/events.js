@@ -1,8 +1,8 @@
 // ------------------------------------------------------------------
-// events.js — random things the company does to the level.
+// events.js — حاجات عشوائية الشركة بتعملها في المرحلة.
 //
-// Data-driven: each entry has a weight, a message, and start/end hooks.
-// The game picks one or two per level depending on difficulty and cycle.
+// مبنية على بيانات: كل حدث له وزن، رسالة، و بداية و نهاية. اللعبة بتختار
+// حدث أو اتنين في المرحلة حسب الصعوبة و الدورة.
 // ------------------------------------------------------------------
 
 import * as THREE from 'three';

@@ -1,12 +1,12 @@
 // ------------------------------------------------------------------
-// save.js — settings, money and purchases in localStorage.
-// One object, written whenever something changes.
+// save.js — الإعدادات و الفلوس و المشتريات، محفوظة في المتصفح (localStorage).
+// كائن واحد، بيتكتب كل ما حاجة تتغير.
 // ------------------------------------------------------------------
 
 const KEY = 'backrooms.v2.save';
 
-// Bump this whenever the shape of the save changes, and add a step in
-// migrateSave() so an old save is upgraded instead of half-read.
+// زوّد الرقم ده كل ما شكل الحفظ يتغير، و ضيف خطوة في migrateSave() عشان
+// الحفظ القديم يترقّى بدل ما يتقرا نص قراية.
 export const SAVE_VERSION = 2;
 
 export const DEFAULT_STATE = {
@@ -16,10 +16,10 @@ export const DEFAULT_STATE = {
   sensitivity: 1,
   quality: 'auto',
   money: 0,
-  cycle: 1,            // cycle the player is on
+  cycle: 1,            // الدورة اللي اللاعب فيها
   best: { cycle: 1, level: 0 },
-  owned: {},           // consumable id -> count
-  perms: {},           // permanent id -> true
+  owned: {},           // معرّف الحاجة المستهلكة -> الكمية
+  perms: {},           // معرّف الحاجة الدائمة -> true
   cos: { suit: '#3a4a63', hat: 'none', flash: '#ffe9a8', tag: '' },
   totalRuns: 0,
   difficulty: 'normal',
@@ -51,8 +51,8 @@ function merge(base, patch) {
   if (!patch || typeof patch !== 'object') return base;
   for (const k in patch) {
     const v = patch[k];
-    if (v === null || v === undefined) continue;          // never wipe a field with null
-    if (!(k in base)) continue;                            // unknown key from a newer build
+    if (v === null || v === undefined) continue;          // عمرنا ما نمسح حقل بـnull
+    if (!(k in base)) continue;                            // مفتاح غريب من نسخة أحدث
     if (Array.isArray(base[k])) { if (Array.isArray(v)) base[k] = v; continue; }
     if (typeof base[k] === 'object') {
       if (typeof v === 'object' && !Array.isArray(v)) merge(base[k], v);
@@ -69,7 +69,7 @@ function merge(base, patch) {
 function migrateSave(data) {
   const version = Number(data && data.version) || 1;
   if (version < 2) {
-    // v1 kept the same field names; the defaults fill in everything new.
+    // النسخة الأولى كانت بنفس أسماء الحقول؛ القيم الافتراضية بتكمّل الجديد.
     data.notes = Array.isArray(data.notes) ? data.notes : [];
     data.emails = Array.isArray(data.emails) ? data.emails : [];
   }
@@ -90,12 +90,12 @@ export function loadSave() {
       }
     }
   } catch (e) {
-    // A save that cannot be parsed is replaced, not fatal: the player loses
-    // progress but the game still opens.
+    // الحفظ اللي مش بيتقرا بيتبدل، مش بيوقّع اللعبة: اللاعب بيخسر تقدمه
+    // بس اللعبة بتفتح عادي.
     console.warn('[save] unreadable save, starting fresh:', e.message);
     try { localStorage.removeItem(KEY); } catch (_) { /* storage blocked */ }
   }
-  // last line of defence: the values the UI reads on the very first frame
+  // آخر خط دفاع: القيم اللي الواجهة بتقراها في أول فريم
   if (!store.best || typeof store.best !== 'object') store.best = { cycle: 1, level: 0 };
   if (typeof store.best.cycle !== 'number') store.best.cycle = 1;
   if (typeof store.best.level !== 'number') store.best.level = 0;

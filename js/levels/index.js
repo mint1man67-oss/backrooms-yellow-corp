@@ -1,11 +1,11 @@
 // ------------------------------------------------------------------
-// levels/index.js — the run plan and the themes.
+// levels/index.js — خطة الرحلة و الثيمات.
 //
-// A "run" is 10 levels. The run seed decides:
+// "الرحلة" ١٠ مراحل. بذرة الرحلة بتحدد:
 //   - which generator builds each level (all 6 are used, order shuffles)
 //   - which theme (colours, fog, lights) each level gets
-// Everything else (size, darkness, number of entities) follows the level
-// number, so difficulty climbs from level 1 to level 10.
+// أي حاجة تانية (الحجم، الضلمة، عدد الوحوش) بتمشي على رقم المرحلة،
+// فالصعوبة بتزيد من المرحلة ١ لـ١٠.
 // ------------------------------------------------------------------
 
 import { RNG, levelSeed } from '../rng.js';
@@ -27,8 +27,8 @@ export const GENERATORS = [
   { name: 'dark', label: 'Lights out', generate: dark.generate },
 ];
 
-// Colours are tints applied on top of the textures, so one texture can
-// look like six different places.
+// الألوان صبغات بتتحط فوق الـtextures، فـtexture واحد يقدر يبان زي ست
+// أماكن مختلفة.
 export const THEMES = [
   {
     id: 'classic', label: 'Yellow rooms',
@@ -112,14 +112,14 @@ export function buildRun(seed) {
   for (let i = 0; i < LEVEL_COUNT; i++) {
     let genName;
     if (i < GENERATORS.length) {
-      genName = order[i];                      // first six: every generator once
+      genName = order[i];                      // أول ستة: كل مولّد مرة
     } else {
-      // later levels: any generator except the two we just walked through
+      // المراحل المتأخرة: أي مولّد ما عدا آخر اتنين عدينا فيهم
       const recent = [plan[i - 1].genName, plan[i - 2] && plan[i - 2].genName];
       const pool = names.filter((n) => !recent.includes(n));
       genName = rng.pick(pool.length ? pool : names);
     }
-    const themeId = themeOrder[i % themeOrder.length]; // no two levels in a row share a theme
+    const themeId = themeOrder[i % themeOrder.length]; // مفيش مرحلتين ورا بعض بنفس الثيم
     plan.push({ genName, themeId });
   }
   return plan;
@@ -138,7 +138,7 @@ export function generateLevel(seed, index, plan) {
   level.index = index;
   level.generatorLabel = gen.label;
   level.theme = theme;
-  // difficulty ramp
+  // تدرّج الصعوبة
   level.entityCount = 1 + Math.floor(index / 3);
   level.entitySpeed = 4.25 + index * 0.11;
   level.lightScale = Math.max(0.35, 1 - index * 0.06);
