@@ -615,7 +615,7 @@ export class Game {
     $('resTitle').textContent = t('results.title', { cycle: this.cycle });
     $('resItems').textContent = String(this.totals.items);
     $('resValue').textContent = String(this.totals.value);
-    $('resPct').textContent = pct + '%';
+    $('resPct').textContent = pct + t('unit.percent');
     $('resMult').textContent = '×' + mult.toFixed(1);
     $('resBonus').textContent = String(pct >= 50 ? bonus : 0);
     $('resTotal').textContent = String(store.money);
@@ -677,19 +677,19 @@ export class Game {
     $('hudCycle').textContent = t('hud.cycle', { cycle: this.cycle }) + ' · ' + t('diff.' + store.difficulty);
     $('hudLevel').textContent = this.bossRun ? t('hud.boss') : t('hud.level', { level: this.levelIndex + 1 });
     $('keyLine').classList.add('hidden');
-    $('pointLine').textContent = t('hud.points', { have: this.points, need: this.diff.quota });
+    $('pointLine').textContent = t('hud.points', { have: this.points, need: this.diff.quota, unit: t('unit.points') });
     applyI18n();
   }
 
   updateHud() {
     const need = this.diff.quota;
-    $('pointLine').textContent = t('hud.points', { have: this.points, need });
+    $('pointLine').textContent = t('hud.points', { have: this.points, need, unit: t('unit.points') });
     $('itemLine').textContent = t('hud.items', { n: this.items });
     const danger = this.phase === 'danger';
     const phaseEl = $('phaseLine');
     phaseEl.textContent = this.phase === 'safe' ? t('hud.safe') : this.phase === 'danger' ? t('hud.danger') : t('hud.exit');
     phaseEl.classList.toggle('danger', danger);
-    $('phaseTimer').textContent = this.phase === 'exit' ? '—' : Math.max(0, Math.ceil(this.phaseTime)) + 's';
+    $('phaseTimer').textContent = this.phase === 'exit' ? '—' : Math.max(0, Math.ceil(this.phaseTime)) + t('unit.sec');
     $('staminaBar').style.width = Math.max(0, Math.min(100, this.player.stamina)).toFixed(0) + '%';
     $('batteryBar').style.width = this.battery.toFixed(0) + '%';
     $('batteryBar').style.background = this.battery < 20 ? '#d1503f' : '';
@@ -707,8 +707,8 @@ export class Game {
   // واجهة غرفة الانتظار
   // ================================================================
   updateLobbyHeader() {
-    $('lobbyProgress').textContent = t('lobby.cycleLevel', { cycle: this.cycle, level: this.levelIndex + 1 });
-    $('moneyLine').textContent = t('lobby.money', { money: store.money });
+    $('lobbyProgress').textContent = t('lobby.cycleLevel', { cycle: this.cycle, level: this.levelIndex + 1, total: LEVELS_PER_CYCLE });
+    $('moneyLine').textContent = t('lobby.money', { money: store.money, unit: t('unit.coins') });
     $('readyHint').textContent = t('lobby.waiting');
   }
 
@@ -930,7 +930,7 @@ export class Game {
       btn.textContent = t('shop.need', { n: item.price - store.money });
       btn.disabled = true;
     } else {
-      btn.textContent = t('shop.buyPrice', { price: item.price });
+      btn.textContent = t('shop.buyPrice', { price: item.price, unit: t('unit.coins') });
       btn.addEventListener('click', () => {
         if (buyItem(item)) {
           this.audio.flicker();
