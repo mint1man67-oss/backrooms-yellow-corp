@@ -779,6 +779,8 @@ export class Game {
     card.append(ico, nm, pr, st);
     card.addEventListener('click', () => {
       this.shopSel = item.id;
+      // on a phone the detail is a view of its own: pick an item, read it, go back.
+      this.shopDetailOpen = window.matchMedia('(max-width: 760px)').matches;
       this.renderLobbyPanel('shop');
     });
     return card;
@@ -881,6 +883,28 @@ export class Game {
   }
 
   renderShop(body) {
+    const selId = this.shopSel && SHOP_BY_ID[this.shopSel] ? this.shopSel : SHOP[0].id;
+    this.shopSel = selId;
+    const phone = window.matchMedia('(max-width: 760px)').matches;
+
+    // phone: one item at a time, detail first, list behind a back button
+    if (phone && this.shopDetailOpen) {
+      const one = document.createElement('div');
+      one.className = 'shopOne';
+      const back = document.createElement('button');
+      back.className = 'ghost shopBack';
+      back.textContent = '◂ ' + t('shop.backToList');
+      back.addEventListener('click', () => {
+        this.shopDetailOpen = false;
+        this.renderLobbyPanel('shop');
+      });
+      one.appendChild(back);
+      const item = SHOP_BY_ID[selId];
+      if (item) one.appendChild(this._shopDetail(item));
+      body.appendChild(one);
+      return;
+    }
+
     const wrap = document.createElement('div');
     wrap.className = 'shopWrap';
     const left = document.createElement('div');
@@ -890,8 +914,7 @@ export class Game {
     wrap.append(left, detail);
     body.appendChild(wrap);
 
-    const sel = this.shopSel && SHOP_BY_ID[this.shopSel] ? this.shopSel : SHOP[0].id;
-    this.shopSel = sel;
+    const sel = selId;
 
     const sections = [
       ['shop.sectConsumables', SHOP.filter((i) => i.kind === 'consumable')],
