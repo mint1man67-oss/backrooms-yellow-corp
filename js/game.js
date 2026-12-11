@@ -29,10 +29,7 @@ const GOD = params.has('god');
 const FREEZE = params.has('freeze');
 const NOLOCK = params.has('nolock');
 
-const MAX_HUNTING = 2;
-const AI_TICK = 0.2;          // 5 Hz
-const CATCH_GRACE = 1.0;      // seconds of mercy after a shield hit
-const BOSS_HUNT_SEC = 55;     // مدة مطاردة الزعيم قبل ما باب الخروج يفتح
+import { MAX_HUNTING, AI_TICK, CATCH_GRACE, BOSS_HUNT_SEC } from './config.js';
 
 export class Game {
   constructor({ scene, camera, renderer, world, player, audio, textures }) {

@@ -8,12 +8,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const MODEL_PATH = 'assets/characters/humans/businessman_rigged_walk_run.glb';
-const BODY_HEIGHT = 1.78;   // طول الجسم بالمتر
-const EYE_HEIGHT = 1.62;    // نفس ارتفاع عين الكاميرا في player.js
-const BACK_OFFSET = 0.42;   // نبعّد الجسم لورا شوية عشان ما يدخلش في الكاميرا
+import { EYE_HEIGHT, BODY_HEIGHT, BODY_BACK_OFFSET as BACK_OFFSET, BODY_FADE as FADE } from './config.js';
 const WALK_REF = 4.2;       // سرعة المشي اللي الأنيميشن متظبط عليها
 const RUN_REF = 6.9;        // سرعة الجري
-const FADE = 0.18;          // زمن التبديل بين المشي و الجري بالثواني
 
 export function attachPlayerBody(scene, player) {
   const group = new THREE.Group();      // الحاوية اللي بتتحرك مع اللاعب

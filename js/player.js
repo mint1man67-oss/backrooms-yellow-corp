@@ -7,12 +7,7 @@
 import * as THREE from 'three';
 import { CELL } from './levels/common.js';
 
-const EYE_HEIGHT = 1.62;   // camera height above the floor
-const WALK_SPEED = 4.2;    // metres per second
-const RUN_SPEED = 6.9;
-const ACCEL = 14;          // how quickly we reach full speed
-const RADIUS = 0.34;       // how wide the player is
-const SENSITIVITY = 0.0021;
+import { EYE_HEIGHT, WALK_SPEED, RUN_SPEED, ACCEL, PLAYER_RADIUS as RADIUS, SENSITIVITY } from './config.js';
 
 export class Player {
   constructor(camera, world, audio, scene) {
