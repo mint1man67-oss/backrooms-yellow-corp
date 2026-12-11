@@ -1071,6 +1071,7 @@ export class Game {
     writeSave();
     applyI18n();
     this.refreshMenu();
+    this.buildCredits();          // section headings are per-language
     if (this.state === 'lobby') { this.updateLobbyHeader(); this.renderLobbyPanel(this.lobbyTab || 'cos'); }
   }
 
@@ -1125,13 +1126,16 @@ export class Game {
       const div = document.createElement('div');
       div.className = 'creditGroup';
       const h = document.createElement('h3');
-      h.textContent = group.group;
+      h.textContent = group.group[isRTL() ? 'ar' : 'en'] || group.group.en;
       div.appendChild(h);
       for (const item of group.items) {
         const p = document.createElement('div');
         const name = item.url
           ? `<a href="${item.url}" target="_blank" rel="noopener">${item.name}</a>`
           : item.name;
+        // the names and sources stay in English, so the line reads left to right
+        // even inside the Arabic page
+        p.dir = 'ltr';
         p.innerHTML = `${name} — ${item.author} <span class="lic">[${item.licence}]</span>`;
         div.appendChild(p);
       }

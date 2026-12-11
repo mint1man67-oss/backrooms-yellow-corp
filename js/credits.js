@@ -6,30 +6,18 @@
 
 export const CREDITS = [
   {
-    group: 'Textures (CC0 — public domain)',
+    group: { en: 'Textures from ambientCG', ar: 'أسطح من ambientCG' },
     items: [
       {
-        name: 'Wallpaper 002 A — yellow wallpaper walls',
+        name: 'Metal, pool tiles and water surfaces',
         author: 'ambientCG (Lennart Demes)',
         licence: 'CC0 1.0',
-        url: 'https://ambientcg.com/view?id=Wallpaper002A',
-      },
-      {
-        name: 'Carpet 016 — damp carpet floor',
-        author: 'ambientCG (Lennart Demes)',
-        licence: 'CC0 1.0',
-        url: 'https://ambientcg.com/view?id=Carpet016',
-      },
-      {
-        name: 'Office Ceiling 001 — ceiling tiles',
-        author: 'ambientCG (Lennart Demes)',
-        licence: 'CC0 1.0',
-        url: 'https://ambientcg.com/view?id=OfficeCeiling001',
+        url: 'https://ambientcg.com/',
       },
     ],
   },
   {
-    group: 'Characters & monsters (CC0 1.0 — public domain)',
+    group: { en: 'Characters & monsters', ar: 'الشخصيات والكائنات' },
     items: [
       { name: 'Infected monsters: office clerk, crawler, screamer, multi-limbed, fused pair',
         author: '3dassets.dev — undead horde and infected variants pack',
@@ -43,7 +31,7 @@ export const CREDITS = [
     ],
   },
   {
-    group: 'Surfaces, lighting and props (CC0 — public domain)',
+    group: { en: 'Surfaces, lighting and props', ar: 'الأسطح والإضاءة والأثاث' },
     items: [
       { name: 'Wall, floor and ceiling scans (7 sets: carpet, ceiling, plaster, wallpaper, concrete, linoleum)',
         author: 'Poly Haven', licence: 'CC0 1.0', url: 'https://polyhaven.com/textures' },
@@ -54,7 +42,7 @@ export const CREDITS = [
     ],
   },
   {
-    group: 'Audio',
+    group: { en: 'Audio', ar: 'الصوت' },
     items: [
       { name: 'Ambient loops, footsteps, doors and stings (17 ogg files)',
         author: 'generated for this project', licence: 'original work, CC0', url: '' },
@@ -63,7 +51,7 @@ export const CREDITS = [
     ],
   },
   {
-    group: 'Code, fx modules and branding',
+    group: { en: 'Code, fx modules and branding', ar: 'الكود والمؤثرات والهوية' },
     items: [
       { name: 'three.js r160 — WebGL renderer', author: 'three.js authors', licence: 'MIT', url: 'https://threejs.org' },
       { name: 'EffectComposer / RenderPass / ShaderPass / OutputPass', author: 'three.js authors', licence: 'MIT',
