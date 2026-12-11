@@ -1,0 +1,504 @@
+extends Node3D
+## Game manager: builds each level, runs the phase timers, handles pickups,
+## the exit door, the entities and the ending.
+##
+## Rules mirrored from the web version:
+##   - a run is 10 levels
+##   - 10 pickups per level (9 loot + 1 key)
+##   - a safety phase, then a hunt phase, then the door opens
+##   - after level 10 comes the boss hunt
+##   - fewer than 50 pickups in the whole run means you die at the end
+
+const WorldBuilder := preload("res://scripts/world_builder.gd")
+const PlayerScript := preload("res://scripts/player.gd")
+const MonsterScript := preload("res://scripts/monster.gd")
+const PickupScript := preload("res://scripts/pickup.gd")
+
+const VERSION := "0.1.0"
+const LEVEL_COUNT := 10
+const ITEMS_PER_LEVEL := 10
+const RUN_MIN_ITEMS := 50
+const BOSS_HUNT_SEC := 55.0
+
+enum St { MENU, PLAY, DEAD, WIN }
+
+var st: int = St.MENU
+var level_index := 0
+var total_items := 0
+var level_items := 0
+var level_key := false
+var phase := "safe"
+var phase_time := 0.0
+var paused := false
+var run_seed := 0
+var death_reason := ""
+
+var rng := RandomNumberGenerator.new()
+var world: Node3D
+var player: Node3D
+var monsters: Array = []
+var door: Area3D
+var door_light: OmniLight3D
+
+var hud: CanvasLayer
+var lvl_label: Label
+var phase_label: Label
+var items_label: Label
+var hint_label: Label
+var center_label: Label
+var fps_label: Label
+
+var _autotest := false
+var _shot_path := ""
+var _shot_wait := 0.0
+var _shot_turn := 0
+var _sim_t := 0.0
+var _sim_i := 0
+
+func _ready() -> void:
+	rng.randomize()
+	_build_environment()
+	_build_hud()
+	_show_menu()
+	var args := OS.get_cmdline_user_args()
+	if args.has("--autotest") or args.has("--shot"):
+		_autotest = true
+		start_run()
+		print("[autotest] level 1 built: grid %dx%d, monsters %d" % [world.gw, world.gh, monsters.size()])
+		var cells = world.gw * world.gh
+		print("[autotest] cells=%d items=%d" % [cells, get_tree().get_nodes_in_group("pickups").size()])
+		print("[autotest] player at ", player.global_position)
+		_dbg_ray()
+	print("[autotest] textures: wall=", ResourceLoader.exists("res://assets/textures/wallpaper/color.jpg"),
+		" carpet=", ResourceLoader.exists("res://assets/textures/carpet/color.jpg"))
+	if args.has("--nofog"):
+		for ch in get_children():
+			if ch is WorldEnvironment:
+				ch.environment.fog_enabled = false
+		print("[autotest] fog off")
+	if args.has("--sim"):
+		phase_time = 0.4
+		print("[autotest] sim mode: hunt starts in 0.4s")
+	if args.has("--noflash") and player != null:
+		player.flash.visible = false
+		print("[autotest] flashlight off")
+	if args.has("--top"):
+		var c := Camera3D.new()
+		c.fov = 70
+		c.far = 300
+		add_child(c)
+		c.global_position = player.global_position + Vector3(0, 60, 0.1)
+		c.look_at(player.global_position, Vector3(0, 0, -1))
+		c.make_current()
+		print("[autotest] top-down camera active")
+	if args.has("--shot"):
+		var i := args.find("--shot")
+		if i >= 0 and i + 1 < args.size():
+			_shot_path = args[i + 1]
+		_shot_wait = 2.0
+
+# ------------------------------------------------------------- setup ----
+
+func _build_environment() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.03, 0.03, 0.02)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.34, 0.30, 0.16)
+	env.ambient_light_energy = 0.95
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.42, 0.37, 0.2)
+	env.fog_light_energy = 0.9
+	env.fog_density = 0.022
+	we.environment = env
+	add_child(we)
+
+func _label(size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+
+	lvl_label = _label(20, Color(0.95, 0.9, 0.7))
+	lvl_label.position = Vector2(24, 18)
+	hud.add_child(lvl_label)
+
+	phase_label = _label(20, Color(0.95, 0.9, 0.7))
+	phase_label.position = Vector2(24, 48)
+	hud.add_child(phase_label)
+
+	items_label = _label(20, Color(0.8, 0.9, 1.0))
+	items_label.position = Vector2(24, 78)
+	hud.add_child(items_label)
+
+	hint_label = _label(18, Color(0.85, 0.85, 0.85))
+	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.position = Vector2(0, -60)
+	hud.add_child(hint_label)
+
+	center_label = _label(30, Color(1, 1, 1))
+	center_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center_label.text = ""
+	hud.add_child(center_label)
+
+	fps_label = _label(14, Color(0.6, 0.6, 0.6))
+	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fps_label.position = Vector2(-90, 12)
+	hud.add_child(fps_label)
+
+# -------------------------------------------------------------- menu ----
+
+func _clear_level() -> void:
+	for m in monsters:
+		if is_instance_valid(m):
+			m.queue_free()
+	monsters.clear()
+	if is_instance_valid(door):
+		door.queue_free()
+	door = null
+	if is_instance_valid(player):
+		player.queue_free()
+	player = null
+	if is_instance_valid(world):
+		world.queue_free()
+	world = null
+
+func _show_menu() -> void:
+	_clear_level()
+	st = St.MENU
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	center_label.text = "BACKROOMS: YELLOW CORP\n\npress ENTER to start\n\nWASD move   SHIFT run   F flashlight   ESC pause"
+	hint_label.text = "v" + VERSION
+	lvl_label.text = ""
+	phase_label.text = ""
+	items_label.text = ""
+
+func start_run() -> void:
+	total_items = 0
+	level_index = 0
+	run_seed = rng.randi()
+	center_label.text = ""
+	st = St.PLAY
+	paused = false
+	_build_level()
+
+# ------------------------------------------------------------- level ----
+
+func _build_level() -> void:
+	_clear_level()
+	var lvl := level_index + 1
+
+	world = WorldBuilder.new()
+	world.name = "World"
+	add_child(world)
+	world.generate(lvl, run_seed + level_index * 1013)
+
+	var spawn_cell := Vector2i(1, 1)
+	player = PlayerScript.new()
+	player.name = "Player"
+	add_child(player)
+	player.global_position = world.cell_center(spawn_cell.x, spawn_cell.y) + Vector3(0, 0.1, 0)
+	player.input_enabled = true
+	# face the longest open direction so you never spawn nose-first into a wall
+	var best_side := 0
+	var best_run := -1
+	for side in [1, 2, 4, 8]:
+		var run: int = world.open_run(spawn_cell.x, spawn_cell.y, side)
+		if run > best_run:
+			best_run = run
+			best_side = side
+	var yaws := {1: 0.0, 2: -PI * 0.5, 4: PI, 8: PI * 0.5}
+	player.yaw = yaws[best_side]
+	player.rotation.y = player.yaw
+
+	# --- pickups: 9 loot + 1 key ---
+	level_items = 0
+	level_key = false
+	var used: Array = [spawn_cell]
+	for i in range(ITEMS_PER_LEVEL):
+		var kind := "key" if i == ITEMS_PER_LEVEL - 1 else "loot"
+		var cell: Vector2i = world.random_cell(spawn_cell, 3)
+		var tries := 0
+		while used.has(cell) and tries < 40:
+			cell = world.random_cell(spawn_cell, 3)
+			tries += 1
+		used.append(cell)
+		var p = PickupScript.new()
+		p.setup(kind)
+		add_child(p)
+		p.global_position = world.cell_center(cell.x, cell.y) + Vector3(0, 1.0, 0)
+		p.collected.connect(_on_pickup)
+
+	# --- exit door at the farthest cell ---
+	var exit_cell: Vector2i = world.farthest_cell(spawn_cell)
+	_make_door(world.cell_center(exit_cell.x, exit_cell.y))
+
+	# --- entities ---
+	var count := clampi(int(ceil(lvl / 3.0)), 1, 8)
+	for i in range(count):
+		var m = MonsterScript.new()
+		m.world = world
+		m.target = player
+		add_child(m)
+		m.sleep()
+		m.caught.connect(_on_caught)
+		monsters.append(m)
+
+	# --- timers ---
+	phase = "safe"
+	phase_time = float(maxi(8, 60 - 4 * lvl))
+	_update_hud()
+
+func _make_door(pos: Vector3) -> void:
+	door = Area3D.new()
+	door.name = "ExitDoor"
+	door.collision_layer = 0
+	door.collision_mask = 1
+	door.monitoring = false
+	door.position = pos + Vector3(0, 0, 0)
+	add_child(door)
+
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.6, 2.4, 1.6)
+	cs.shape = bs
+	cs.position = Vector3(0, 1.2, 0)
+	door.add_child(cs)
+
+	var frame := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = Vector3(1.8, 2.6, 0.25)
+	frame.mesh = fm
+	frame.position = Vector3(0, 1.3, 0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.15, 0.13, 0.1)
+	frame.material_override = fmat
+	door.add_child(frame)
+
+	var panel := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(1.4, 2.2, 0.12)
+	panel.mesh = pm
+	panel.position = Vector3(0, 1.1, 0.1)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.35, 0.95, 0.4)
+	pmat.emission_enabled = true
+	pmat.emission = Color(0.3, 1.0, 0.35)
+	pmat.emission_energy_multiplier = 2.2
+	panel.material_override = pmat
+	door.add_child(panel)
+
+	door_light = OmniLight3D.new()
+	door_light.light_color = Color(0.4, 1.0, 0.45)
+	door_light.light_energy = 2.5
+	door_light.omni_range = 8.0
+	door_light.position = Vector3(0, 1.4, 0)
+	door.add_child(door_light)
+
+	door.visible = false
+	door.body_entered.connect(_on_door)
+
+func _on_pickup(kind: String) -> void:
+	if kind == "key":
+		level_key = true
+		level_items += 1
+		total_items += 1
+		hint_label.text = "Key found. Find the exit."
+	else:
+		level_items += 1
+		total_items += 1
+	_update_hud()
+
+func _on_door(_b: Node3D) -> void:
+	if st != St.PLAY:
+		return
+	if phase == "exit" or phase == "boss":
+		_finish_level()
+
+func _on_caught() -> void:
+	if st != St.PLAY:
+		return
+	death_reason = "The entity caught you on level %d." % (level_index + 1)
+	_end_run(false)
+
+# ------------------------------------------------------------ phases ----
+
+func _start_hunt() -> void:
+	phase = "danger"
+	var lvl := level_index + 1
+	phase_time = float(mini(110, 50 + 5 * lvl))
+	var player_cell: Vector2i = world.world_to_cell(player.global_position)
+	var dist = world.distances_from(player_cell)
+	var far: Array = []
+	for i in range(dist.size()):
+		if dist[i] >= 8:
+			far.append(Vector2i(i % world.gw, i / world.gw))
+	for i in range(monsters.size()):
+		var m = monsters[i]
+		var cell: Vector2i
+		if far.size() > 0:
+			cell = far[rng.randi_range(0, far.size() - 1)]
+		else:
+			cell = world.farthest_cell(player_cell)
+		m.wake(cell, 2.4 + 0.12 * lvl)
+	hint_label.text = "It woke up. Run."
+
+func _open_door() -> void:
+	phase = "exit"
+	phase_time = 0.0
+	door.visible = true
+	door.monitoring = true
+	hint_label.text = "The exit door is open."
+
+func _finish_level() -> void:
+	if level_index >= LEVEL_COUNT - 1:
+		_start_boss()
+	else:
+		level_index += 1
+		_build_level()
+
+func _start_boss() -> void:
+	# The last hunt. Survive it, and the run is judged on what you collected.
+	phase = "boss"
+	phase_time = BOSS_HUNT_SEC
+	door.visible = false
+	door.monitoring = false
+	var player_cell: Vector2i = world.world_to_cell(player.global_position)
+	var far = world.farthest_cell(player_cell)
+	for i in range(monsters.size()):
+		monsters[i].wake(far, 3.4)
+	hint_label.text = "BOSS: survive %.0f seconds" % BOSS_HUNT_SEC
+
+func _end_run(won: bool) -> void:
+	st = St.WIN if won else St.DEAD
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if player != null:
+		player.input_enabled = false
+	if won:
+		center_label.text = "YOU ESCAPED\n\npickups: %d / %d\n\npress ENTER to run again" % [total_items, LEVEL_COUNT * ITEMS_PER_LEVEL]
+	else:
+		center_label.text = "%s\n\npickups: %d\n\npress ENTER to run again" % [death_reason, total_items]
+	hint_label.text = ""
+
+# -------------------------------------------------------------- loop ----
+
+func _process(delta: float) -> void:
+	if st == St.PLAY and not paused:
+		if phase == "safe" or phase == "danger" or phase == "boss":
+			phase_time -= delta
+			if phase_time <= 0.0:
+				if phase == "safe":
+					_start_hunt()
+				elif phase == "danger":
+					_open_door()
+				elif phase == "boss":
+					_judge_run()
+		_update_hud()
+	fps_label.text = "%d fps" % Engine.get_frames_per_second()
+	if _autotest and OS.get_cmdline_user_args().has("--sim"):
+		_sim_t += delta
+		if _sim_t >= 1.0:
+			_sim_t = 0.0
+			_sim_i += 1
+			var d := -1.0
+			if monsters.size() > 0 and is_instance_valid(monsters[0]):
+				d = monsters[0].global_position.distance_to(player.global_position)
+			var mp := Vector3.ZERO
+			if monsters.size() > 0 and is_instance_valid(monsters[0]):
+				mp = monsters[0].global_position
+			print("[sim] t=%ds phase=%s left=%.1f state=%d dist=%.2f mpos=%s ppos=%s items=%d" % [
+				_sim_i, phase, phase_time, st, d, str(mp.round()), str(player.global_position.round()), total_items])
+			if _sim_i > 32:
+				get_tree().quit()
+	if _shot_path != "":
+		_shot_wait -= delta
+		if _shot_wait <= 0.0:
+			_save_shot(_shot_path)
+			_shot_turn += 1
+			if _shot_turn <= 3:
+				player.yaw += PI * 0.5
+				player.rotation.y = player.yaw
+				_shot_wait = 0.6
+			else:
+				get_tree().quit()
+
+func _judge_run() -> void:
+	if total_items >= RUN_MIN_ITEMS:
+		_end_run(true)
+	else:
+		death_reason = "The hunt ended with %d pickups. You needed %d." % [total_items, RUN_MIN_ITEMS]
+		_end_run(false)
+
+func _update_hud() -> void:
+	if st != St.PLAY:
+		return
+	lvl_label.text = "LEVEL %d / %d" % [level_index + 1, LEVEL_COUNT]
+	var phase_name := "SAFE"
+	if phase == "danger":
+		phase_name = "HUNT"
+	elif phase == "exit":
+		phase_name = "EXIT OPEN"
+	elif phase == "boss":
+		phase_name = "BOSS"
+	if phase == "exit":
+		phase_label.text = "%s" % phase_name
+	else:
+		phase_label.text = "%s   %ds" % [phase_name, int(ceil(maxf(phase_time, 0.0)))]
+	items_label.text = "PICKUPS %d / %d   (run %d)" % [level_items, ITEMS_PER_LEVEL, total_items]
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode
+		if k == KEY_ENTER or k == KEY_KP_ENTER:
+			if st == St.MENU or st == St.DEAD or st == St.WIN:
+				start_run()
+		elif k == KEY_ESCAPE:
+			if st == St.PLAY:
+				paused = not paused
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+				center_label.text = "PAUSED" if paused else ""
+				if player != null:
+					player.input_enabled = not paused
+		elif k == KEY_F:
+			if player != null and st == St.PLAY:
+				player.toggle_flash()
+		elif k == KEY_F11:
+			var w := get_window()
+			if w != null:
+				w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+	elif event is InputEventMouseButton and event.pressed:
+		if st == St.PLAY and not paused and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _save_shot(path: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	var out := path
+	if _shot_turn > 0:
+		out = path.get_basename() + "_" + str(_shot_turn) + ".png"
+	img.save_png(out)
+	print("[shot] saved ", out, " ", img.get_width(), "x", img.get_height())
+
+func _dbg_ray() -> void:
+	var cam: Camera3D = player.cam
+	var from := cam.global_position
+	var to := from + (-cam.global_transform.basis.z) * 3.0
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		print("[dbg] nothing within 3m ahead of the camera")
+	else:
+		print("[dbg] hit at ", hit.position, " collider=", hit.collider.name if hit.collider else "?")
+	var q2 := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -3, 0))
+	var h2 := get_world_3d().direct_space_state.intersect_ray(q2)
+	print("[dbg] floor hit: ", h2.get("position", "none"))
+	print("[dbg] camera at ", from, " walls node children: ", world.get_child_count())
