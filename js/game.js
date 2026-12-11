@@ -1129,7 +1129,11 @@ export class Game {
     applyI18n();
     this.refreshMenu();
     this.buildCredits();          // عناوين الأقسام حسب اللغة
-    if (this.state === 'lobby') { this.updateLobbyHeader(); this.renderLobbyPanel(this.lobbyTab || 'cos'); }
+    // اللوحات اللي بتتبني بالكود لازم تتبني تاني، مش بس العناصر اللي عليها
+    // data-i18n، وإلا النصوص القديمة تفضل باللغة التانية
+    this.updateLobbyHeader();
+    this.renderLobbyPanel(this.lobbyTab || 'cos');
+    if (this.level) { this.updateHudStatic(); this.updateHud(); }
   }
 
   // ================================================================

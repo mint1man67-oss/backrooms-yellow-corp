@@ -168,6 +168,7 @@ const EN = {
 
   'dead.title': 'You were caught',
   'dead.body': 'The company thanks you for your contribution.',
+  'hud.pa': 'PA',
   'hud.boss': 'The Supervisor',
   'boss.intro': 'The Supervisor is awake. Reach the exit.',
   'dead.notEnough.title': 'Not enough to survive',
@@ -377,6 +378,7 @@ const AR = {
 
   'dead.title': 'مسكوك',
   'dead.body': 'الشركة بتشكرك على مساهمتك.',
+  'hud.pa': 'إنتركم',
   'hud.boss': 'المشرف',
   'boss.intro': 'المشرف صحى. اوصل للباب.',
   'dead.notEnough.title': 'مش كفاية',
