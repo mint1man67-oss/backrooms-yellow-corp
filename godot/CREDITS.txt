@@ -1,0 +1,73 @@
+CREDITS
+=======
+
+Game: The Backrooms / شركة يلو كورب
+Built with three.js. Every third-party asset, its author, source and licence:
+
+* three.js r160 (module build)
+  author: three.js authors
+  source: https://threejs.org/
+  licence: MIT
+
+* three.js EffectComposer / RenderPass / ShaderPass / OutputPass
+  author: three.js authors
+  source: https://github.com/mrdoob/three.js/tree/dev/examples/jsm/postprocessing
+  licence: MIT
+
+* Liminal Spaces Kit props (vending machine, desk, doorway, exit signs, filing cabinet, pipe run, troffer light)
+  author: 3dassets.dev
+  source: https://3dassets.dev/
+  licence: CC0 1.0
+
+* Ambient, foley and sting audio (17 ogg files)
+  author: generated for this project (numpy/scipy)
+  source: local
+  licence: original work, CC0
+
+* Wall, carpet, ceiling and concrete textures
+  author: ambientCG
+  source: https://ambientcg.com/
+  licence: CC0 1.0
+
+* Infected monsters (office clerk, crawler, screamer, multi-limbed, fused pair)
+  author: 3dassets.dev undead horde and infected variants pack
+  source: https://3dassets.dev/packs/undead-horde-and-infected-variants
+  licence: CC0 1.0
+
+* Businessman, rigged with walk and run clips
+  author: grab3d.com
+  source: https://grab3d.com/models/characters/businessman/
+  licence: CC0 1.0
+
+* Yellow hazmat suit and low-poly yellow worker
+  author: mint.gg
+  source: https://mint.gg/free-3d-models/
+  licence: CC0 1.0
+
+* Intercom voice, 24 recorded lines (Egyptian Arabic, manager voice)
+  author: recorded for this project
+  source: local
+  licence: original work
+
+* Company logo, app icons and social card
+  author: made for this project
+  source: local
+  licence: original work
+
+* Cairo and Tajawal fonts
+  author: Google Fonts
+  source: https://fonts.google.com/
+  licence: SIL Open Font License 1.1
+
+Thanks for playing. Remember: a safe worker is a productive worker.
+
+
+Poly Haven (polyhaven.com) — CC0
+  Wall, floor and ceiling scans: dirty_carpet, ceiling_interior, yellow_plaster,
+  decrepit_wallpaper, concrete_wall_003, old_linoleum_flooring_01, linoleum_brown.
+  HDRI lighting: debris_basement_corridor, large_corridor.
+  Props: office desk, arm chair, school chair, school desk, drawer cabinet,
+  steel shelving, trash can, fluorescent lights, industrial lamp, pipes,
+  cardboard box, wooden crate, tool chest, fire alarm, wet floor sign,
+  wall clock, generator, ladder, security camera, painted wooden chair.
+  Full list and re-encode settings: assets/originals/LICENSES.md
