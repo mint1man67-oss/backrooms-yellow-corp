@@ -13,6 +13,8 @@ const WorldBuilder := preload("res://scripts/world_builder.gd")
 const PlayerScript := preload("res://scripts/player.gd")
 const MonsterScript := preload("res://scripts/monster.gd")
 const PickupScript := preload("res://scripts/pickup.gd")
+const UpdaterScript := preload("res://scripts/updater.gd")
+const AudioScript := preload("res://scripts/audio_bus.gd")
 
 const VERSION := "0.1.0"
 const LEVEL_COUNT := 10
@@ -47,11 +49,21 @@ var items_label: Label
 var hint_label: Label
 var center_label: Label
 var fps_label: Label
+var panel: Control
+var panel_status: Label
+var update_btn: Button
+var updater: Node
+var audio: Node
+var _pending_update := {}
 
 var _autotest := false
 var _shot_path := ""
 var _shot_wait := 0.0
 var _shot_turn := 0
+var _tf := false
+var _tf_per_level := 10
+var _tf_t := 0.0
+var _tf_pickups_done := 0
 var _sim_t := 0.0
 var _sim_i := 0
 
@@ -59,6 +71,18 @@ func _ready() -> void:
 	rng.randomize()
 	_build_environment()
 	_build_hud()
+	_build_menu_panel()
+	audio = AudioScript.new()
+	audio.name = "Audio"
+	add_child(audio)
+	updater = UpdaterScript.new()
+	updater.name = "Updater"
+	updater.current_version = VERSION
+	add_child(updater)
+	updater.status.connect(func(t: String): panel_status.text = t)
+	updater.update_found.connect(_on_update_found)
+	updater.up_to_date.connect(func(): panel_status.text = "You are on the newest version.")
+	updater.failed.connect(func(r: String): panel_status.text = r)
 	_show_menu()
 	var args := OS.get_cmdline_user_args()
 	if args.has("--autotest") or args.has("--shot"):
@@ -76,9 +100,25 @@ func _ready() -> void:
 			if ch is WorldEnvironment:
 				ch.environment.fog_enabled = false
 		print("[autotest] fog off")
+	if args.has("--flow"):
+		_tf = true
+		var fi := args.find("--flow")
+		if fi >= 0 and fi + 1 < args.size():
+			_tf_per_level = int(args[fi + 1])
+		print("[flow] test-flow start, items per level = ", _tf_per_level)
 	if args.has("--sim"):
 		phase_time = 0.4
 		print("[autotest] sim mode: hunt starts in 0.4s")
+	if args.has("--updatetest"):
+		updater.status.connect(func(t): print("[upd] status: ", t))
+		updater.update_found.connect(func(v, u, n): print("[upd] update found: ", v, " ", u))
+		updater.up_to_date.connect(func(): print("[upd] up to date"))
+		updater.failed.connect(func(r): print("[upd] failed: ", r))
+		updater.check_latest()
+		print("[upd] check started against ", updater.API)
+	if args.has("--panel"):
+		_set_paused(true)
+		print("[panel] settings panel opened")
 	if args.has("--noflash") and player != null:
 		player.flash.visible = false
 		print("[autotest] flashlight off")
@@ -155,6 +195,77 @@ func _build_hud() -> void:
 	fps_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	fps_label.position = Vector2(-90, 12)
 	hud.add_child(fps_label)
+
+func _build_menu_panel() -> void:
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.visible = false
+	hud.add_child(cc)
+	panel = cc
+
+	var pc := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.06, 0.05, 0.94)
+	style.border_color = Color(0.55, 0.5, 0.25)
+	style.set_border_width_all(2)
+	style.set_content_margin_all(22)
+	pc.add_theme_stylebox_override("panel", style)
+	cc.add_child(pc)
+
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(420, 0)
+	vb.add_theme_constant_override("separation", 10)
+	pc.add_child(vb)
+
+	var title := _label(24, Color(0.95, 0.9, 0.65))
+	title.text = "SETTINGS"
+	vb.add_child(title)
+
+	var ver := _label(18, Color(0.8, 0.8, 0.8))
+	ver.text = "Version %s" % VERSION
+	ver.name = "VersionLabel"
+	vb.add_child(ver)
+
+	update_btn = Button.new()
+	update_btn.text = "Check for updates"
+	update_btn.pressed.connect(_on_check_updates)
+	vb.add_child(update_btn)
+
+	panel_status = _label(15, Color(0.75, 0.85, 0.75))
+	panel_status.text = ""
+	panel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel_status.custom_minimum_size = Vector2(400, 0)
+	vb.add_child(panel_status)
+
+	var resume := Button.new()
+	resume.text = "Resume"
+	resume.pressed.connect(func(): _set_paused(false))
+	vb.add_child(resume)
+
+	var quit := Button.new()
+	quit.text = "Quit to desktop"
+	quit.pressed.connect(func(): get_tree().quit())
+	vb.add_child(quit)
+
+func _on_check_updates() -> void:
+	if _pending_update.has("url"):
+		updater.download_and_install(_pending_update["url"], _pending_update["version"])
+		update_btn.disabled = true
+		return
+	updater.check_latest()
+
+func _on_update_found(version: String, url: String, notes: String) -> void:
+	_pending_update = {"version": version, "url": url}
+	panel_status.text = "Version %s is out.\n%s" % [version, notes.substr(0, 160)]
+	update_btn.text = "Download and install %s" % version
+
+func _set_paused(p: bool) -> void:
+	paused = p
+	panel.visible = p
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED
+	center_label.text = ""
+	if player != null:
+		player.input_enabled = not p
 
 # -------------------------------------------------------------- menu ----
 
@@ -257,6 +368,8 @@ func _build_level() -> void:
 	# --- timers ---
 	phase = "safe"
 	phase_time = float(maxi(8, 60 - 4 * lvl))
+	if _tf:
+		_tf_pickups_done = 0
 	_update_hud()
 
 func _make_door(pos: Vector3) -> void:
@@ -317,11 +430,14 @@ func _on_pickup(kind: String) -> void:
 	else:
 		level_items += 1
 		total_items += 1
+	if audio != null:
+		audio.play_pickup()
 	_update_hud()
 
 func _on_door(_b: Node3D) -> void:
 	if st != St.PLAY:
 		return
+	print("[door] player entered the door on L%d (phase=%s)" % [level_index + 1, phase])
 	if phase == "exit" or phase == "boss":
 		_finish_level()
 
@@ -352,12 +468,14 @@ func _start_hunt() -> void:
 			cell = world.farthest_cell(player_cell)
 		m.wake(cell, 2.4 + 0.12 * lvl)
 	hint_label.text = "It woke up. Run."
+	if audio != null:
+		audio.play_sting()
 
 func _open_door() -> void:
 	phase = "exit"
 	phase_time = 0.0
 	door.visible = true
-	door.monitoring = true
+	door.set_deferred("monitoring", true)
 	hint_label.text = "The exit door is open."
 
 func _finish_level() -> void:
@@ -372,7 +490,7 @@ func _start_boss() -> void:
 	phase = "boss"
 	phase_time = BOSS_HUNT_SEC
 	door.visible = false
-	door.monitoring = false
+	door.set_deferred("monitoring", false)
 	var player_cell: Vector2i = world.world_to_cell(player.global_position)
 	var far = world.farthest_cell(player_cell)
 	for i in range(monsters.size()):
@@ -405,6 +523,17 @@ func _process(delta: float) -> void:
 					_judge_run()
 		_update_hud()
 	fps_label.text = "%d fps" % Engine.get_frames_per_second()
+	if st == St.PLAY and player != null and not paused and audio != null:
+		var planar: float = Vector2(player.velocity.x, player.velocity.z).length()
+		audio.footstep(Input.is_physical_key_pressed(KEY_SHIFT), delta, planar > 0.6 and player.is_on_floor())
+	if _tf and (st == St.WIN or st == St.DEAD):
+		print("[flow] RUN ENDED state=%s total_items=%d" % ["WIN" if st == St.WIN else "DEAD", total_items])
+		get_tree().quit()
+	if _tf and st == St.PLAY:
+		_tf_t += delta
+		if _tf_t > 0.12:
+			_tf_t = 0.0
+			_run_flow_step()
 	if _autotest and OS.get_cmdline_user_args().has("--sim"):
 		_sim_t += delta
 		if _sim_t >= 1.0:
@@ -464,11 +593,7 @@ func _input(event: InputEvent) -> void:
 				start_run()
 		elif k == KEY_ESCAPE:
 			if st == St.PLAY:
-				paused = not paused
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
-				center_label.text = "PAUSED" if paused else ""
-				if player != null:
-					player.input_enabled = not paused
+				_set_paused(not paused)
 		elif k == KEY_F:
 			if player != null and st == St.PLAY:
 				player.toggle_flash()
@@ -502,3 +627,19 @@ func _dbg_ray() -> void:
 	var h2 := get_world_3d().direct_space_state.intersect_ray(q2)
 	print("[dbg] floor hit: ", h2.get("position", "none"))
 	print("[dbg] camera at ", from, " walls node children: ", world.get_child_count())
+
+func _run_flow_step() -> void:
+	if _tf_pickups_done < _tf_per_level:
+		var list := get_tree().get_nodes_in_group("pickups")
+		if list.size() > 0:
+			var target_node: Node3D = list[0]
+			player.global_position = target_node.global_position + Vector3(0, 0.05, 0)
+			_tf_pickups_done += 1
+			print("[flow] L%d pickup -> level_items=%d total=%d" % [level_index + 1, level_items, total_items])
+			return
+		_tf_pickups_done = _tf_per_level
+	if phase == "safe" or phase == "danger" or phase == "boss":
+		phase_time = 0.02
+	if phase == "exit" and door != null:
+		print("[flow] L%d exit reached: total=%d state=%d phase=%s" % [level_index + 1, total_items, st, phase])
+		player.global_position = door.global_position + Vector3(0, 0.1, 0)
