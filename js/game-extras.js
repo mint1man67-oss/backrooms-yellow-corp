@@ -493,11 +493,12 @@ export function installExtras(Game) {
 
     tryHide() {
       if (this.state !== 'level') return;
-      if (this.hidden) { this.exitHide(false); return; }
+      if (this.hidden) { this.exitHide(false); this.audio.door(true); return; }
       const spot = this.nearestHideSpot();
       if (!spot) return;
       this.hidden = true;
       this.hideSpot = spot;
+      this.audio.door(false);                    // the locker door shuts
       this.player.enabled = false;
       this.player.pitch = 0;
       this.player.yaw = spot.yaw;                 // look out through the door
