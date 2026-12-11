@@ -52,7 +52,7 @@ export class LootField {
   }
 
   /** Scatter loot over the level. The key is placed far from the spawn. */
-  spawn(level, rng, count) {
+  spawn(level, rng, count, valueScale = 1) {
     this.items = [];
     // Only cells the player can actually walk to. A cell inside a pillar or a
     // sealed block is filler geometry, not a room, and an item there can never
@@ -72,7 +72,7 @@ export class LootField {
       const [x, z] = pick();
       const tier = rollTier(pack, rng);
       const kind = ITEM_KINDS[tier][(rng.next() * ITEM_KINDS[tier].length) | 0];
-      this.items.push(this._makeItem(kind, tier, x, z));
+      this.items.push(this._makeItem(kind, tier, x, z, valueScale));
     }
     // the level key, deliberately far from the spawn — measured by walking
     // distance, so it is never just around a wall the player cannot cross
@@ -89,11 +89,11 @@ export class LootField {
     this._writeMatrices(0);
   }
 
-  _makeItem(kind, tier, cx, cz) {
+  _makeItem(kind, tier, cx, cz, valueScale = 1) {
     return {
       kind,
       tier,
-      value: LOOT_TIERS[tier].value,
+      value: Math.round(LOOT_TIERS[tier].value * valueScale),
       pos: new THREE.Vector3(cx * CELL + CELL / 2, 0.55, cz * CELL + CELL / 2),
       taken: false,
       phase: Math.random() * Math.PI * 2,

@@ -11,7 +11,7 @@ import { GENERATORS } from './levels/index.js';
 import { RNG, levelSeed, seedFromText } from './rng.js';
 import { store, writeSave, addMoney, noteBest } from './save.js';
 import { t, setLang, applyI18n, getLang, isRTL, COMPANY_NAME } from './strings.js';
-import { packForCycle, difficulty, levelName, multiplierFor, LEVELS_PER_CYCLE, LOOT_TIERS } from './themes.js';
+import { packForCycle, difficulty, levelName, multiplierFor, LEVELS_PER_CYCLE, ITEMS_PER_LEVEL, RUN_MIN_ITEMS, LOOT_TIERS } from './themes.js';
 import { Monster, MONSTER_DEFS } from './monsters.js';
 import { LootField } from './loot.js';
 import { SHOP, SHOP_BY_ID, SHOP_ICON, SHOP_STATS, buyItem, canBuy, consume, ownedCount, hasPerm, mysteryBoxPrice } from './shop.js';
@@ -32,6 +32,7 @@ const NOLOCK = params.has('nolock');
 const MAX_HUNTING = 2;
 const AI_TICK = 0.2;          // 5 Hz
 const CATCH_GRACE = 1.0;      // seconds of mercy after a shield hit
+const BOSS_HUNT_SEC = 55;     // مدة مطاردة الزعيم قبل ما باب الخروج يفتح
 
 export class Game {
   constructor({ scene, camera, renderer, world, player, audio, textures }) {
@@ -248,7 +249,8 @@ export class Game {
     this.diff.speedMult = +(this.diff.speedMult * this.mods.speed).toFixed(2);
     this.diff.safeSec = Math.max(6, Math.round(this.diff.safeSec * this.mods.safe));
     this.diff.dangerSec = Math.max(20, Math.round(this.diff.dangerSec * (2 - this.mods.safe)));
-    this.diff.items = Math.max(10, Math.round(this.diff.items * this.mods.quota));
+    // عدد الحاجات ثابت في كل المراحل: ١٠، و المفتاح واحد منهم
+    this.diff.items = ITEMS_PER_LEVEL - 1;
 
     const rng = new RNG(levelSeed(this.seed, this.cycle * 100 + this.levelIndex));
     const genName = this.pack.generators[(rng.next() * this.pack.generators.length) | 0];
@@ -288,7 +290,7 @@ export class Game {
     this.world.preloadAround(this.player.pos);
 
     // loot + monsters + notes + hiding spots
-    this.loot.spawn(level, rng, this.diff.items);
+    this.loot.spawn(level, rng, this.diff.items, this.diff.itemScale || 1);
     this.placeMonsters(level);
     this.placeNotes(level, rng);
     this.placeWorkers(level);
@@ -315,6 +317,8 @@ export class Game {
     this.decoyCooldown = 0;
     this.runCollected = 0;
     this.runRequired = 0;
+
+    if (this.bossRun) this.startBossFight(level);
 
     this.setState('level');
     this.updateHudStatic();
@@ -528,10 +532,13 @@ export class Game {
 
   finishLevel() {
     this.player.enabled = false;
-    this.totals.collected += this.points;
-    this.totals.required += this.diff.quota;
-    this.totals.value += this.runValue || 0;
-    this.totals.items += this.items;
+    // مرحلة الزعيم مش بتتحسب في حصيلة الرحلة (مش مرحلة تجميع)
+    if (!this.bossRun) {
+      this.totals.collected += this.points;
+      this.totals.required += this.diff.quota;
+      this.totals.value += this.runValue || 0;
+      this.totals.items += this.items;
+    }
     noteBest(this.cycle, this.levelIndex + 1);
     store.stats.levelsFinished += 1;
     store.stats.maxCycle = Math.max(store.stats.maxCycle || 1, this.cycle);
@@ -541,11 +548,63 @@ export class Game {
     this.audio.flicker();
 
     if (this.levelIndex + 1 >= LEVELS_PER_CYCLE) {
-      this.endCycle();
+      if (this.bossRun) {
+        // خلصت مطاردة الزعيم → الرحلة خلصت
+        this.bossRun = false;
+        this.endCycle();
+      } else if (this.totals.items < RUN_MIN_ITEMS) {
+        // القاعدة: أقل من ٥٠ حاجة في آخر الرحلة = الوحوش بتموّتك
+        this.runKilled();
+      } else {
+        this.startBoss();
+      }
     } else {
       this.levelIndex += 1;
       this.enterLobby();
     }
+  }
+
+  // بعد المرحلة العاشرة: مرحلة الزعيم
+  startBoss() {
+    this.bossRun = true;
+    this.levelIndex = LEVELS_PER_CYCLE;   // مرحلة ١١ = مرحلة الزعيم
+    this.enterLobby();
+  }
+
+  // الزعيم: وحش واحد كبير، بيدخل عليك من أول لحظة، و الباب بيفتح بعد وقت
+  startBossFight(level) {
+    for (const m of this.monsters) m.deactivate();
+    const boss = new Monster(this.scene, this.world, this.audio, 'heavy_brute');
+    boss.onCatch((mon) => this.onCaught(mon));
+    const dist = distanceField(level, level.spawn);
+    let bx = level.W - 2, bz = level.H - 2, bestD = -1;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] > bestD) { bestD = dist[i]; bx = i % level.W; bz = (i / level.W) | 0; }
+    }
+    boss.spawn(bx, bz, level.entitySpeed * 1.15, true);
+    boss.group.scale.setScalar(1.4);
+    this.monsters.push(boss);
+    this.boss = boss;
+    this.phase = 'danger';
+    this.phaseTime = BOSS_HUNT_SEC;
+    document.body.classList.add('danger');
+    this.audio.scare();
+    this.toast(t('boss.intro'));
+  }
+
+  // نهاية الرحلة بموت: ما جمعتش ٥٠ حاجة، فالوحوش لحقتك
+  runKilled() {
+    this.player.enabled = false;
+    document.exitPointerLock?.();
+    const screen = $('dead');
+    const title = screen.querySelector('h2');
+    const body = screen.querySelector('p');
+    if (title) title.setAttribute('data-i18n', 'dead.notEnough.title');
+    if (body) body.setAttribute('data-i18n', 'dead.notEnough.body');
+    this.deadItems = this.totals.items;
+    applyI18n();
+    this.audio.scare();
+    this.setState('dead');
   }
 
   endCycle() {
@@ -618,7 +677,7 @@ export class Game {
   // ================================================================
   updateHudStatic() {
     $('hudCycle').textContent = t('hud.cycle', { cycle: this.cycle }) + ' · ' + t('diff.' + store.difficulty);
-    $('hudLevel').textContent = t('hud.level', { level: this.levelIndex + 1 });
+    $('hudLevel').textContent = this.bossRun ? t('hud.boss') : t('hud.level', { level: this.levelIndex + 1 });
     $('keyLine').classList.add('hidden');
     $('pointLine').textContent = t('hud.points', { have: this.points, need: this.diff.quota });
     applyI18n();

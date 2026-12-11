@@ -165,6 +165,10 @@ const EN = {
 
   'dead.title': 'You were caught',
   'dead.body': 'The company thanks you for your contribution.',
+  'hud.boss': 'The Supervisor',
+  'boss.intro': 'The Supervisor is awake. Reach the exit.',
+  'dead.notEnough.title': 'Not enough to survive',
+  'dead.notEnough.body': 'You brought back too little. The things in the dark caught up with you at the last door.',
   'dead.retry': 'Restart this cycle',
 
   'credits.title': 'Credits & licenses',
@@ -367,6 +371,10 @@ const AR = {
 
   'dead.title': 'مسكوك',
   'dead.body': 'الشركة بتشكرك على مساهمتك.',
+  'hud.boss': 'المشرف',
+  'boss.intro': 'المشرف صحى. اوصل للباب.',
+  'dead.notEnough.title': 'مش كفاية',
+  'dead.notEnough.body': 'رجّعت حاجات قليلة أوي. اللي في الضلمة لحقوك عند آخر باب.',
   'dead.retry': 'ابدأ الدورة دي من الأول',
 
   'credits.title': 'الحقوق والتراخيص',

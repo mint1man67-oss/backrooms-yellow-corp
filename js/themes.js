@@ -14,6 +14,8 @@
 // ------------------------------------------------------------------
 
 export const LEVELS_PER_CYCLE = 10;
+export const ITEMS_PER_LEVEL = 10;   // القاعدة: ١٠ حاجات في كل مرحلة
+export const RUN_MIN_ITEMS = 50;      // أقل من كده في آخر الرحلة = الوحوش تموّتك
 
 export const LOOT_TIERS = {
   common:   { value: 10,  weight: 1.0 },
@@ -146,8 +148,12 @@ export function difficulty(cycle, level) {
   // The hunt is a fixed window that grows a little with the level; the
   // exit door only shows up when it ends.
   const dangerSec = Math.min(110, 50 + 5 * L);
-  const items = Math.min(46, Math.max(12, Math.round(quota / 16) + 6));
-  return { quota, monsters, speedMult, safeSec, dangerSec, items };
+  // عدد الحاجات ثابت ١٠ (واحد منهم مفتاح المرحلة). القيمة بتتكبر بنفس
+  // نسبة الزيادة القديمة عشان الحصة تفضل قابلة للتحصيل.
+  const oldCount = Math.min(46, Math.max(12, Math.round(quota / 16) + 6));
+  const items = ITEMS_PER_LEVEL - 1;
+  const itemScale = +(oldCount / items).toFixed(2);
+  return { quota, monsters, speedMult, safeSec, dangerSec, items, itemScale };
 }
 
 /** Pick a name for this level from the pack, seeded so a seed replays it. */
