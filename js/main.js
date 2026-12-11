@@ -11,6 +11,7 @@ import { Player } from './player.js';
 import { AudioEngine } from './audio.js';
 import { loadSave, store } from './save.js';
 import { Game } from './game.js';
+import { installTouch } from './touch.js';
 import { installExtras } from './game-extras.js';
 import { applyI18n, setLang } from './strings.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -125,6 +126,7 @@ async function boot() {
   player = new Player(camera, world, audio, scene);
 
   game = new Game({ scene, camera, renderer, world, player, audio, textures });
+  installTouch(game);
   window.__game = game;
   window.__player = player;
   window.__world = world;

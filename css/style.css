@@ -332,3 +332,30 @@ html[dir="rtl"] .minimap { right: auto; left: 16px; }
 /* ---------- arabic logo in the menu ---------- */
 .menuLogo { display: block; width: min(360px, 74%); margin: 0 auto 12px; }
 .menuLogo.hidden { display: none; }
+
+
+/* ---------------- touch controls (phones) ---------------- */
+#touchUI { position: fixed; inset: 0; z-index: 17; pointer-events: none; display: none; }
+body.touch #touchUI { display: block; }
+body.touch .tLook { position: absolute; top: 0; right: 0; width: 58%; height: 100%; pointer-events: auto; touch-action: none; }
+body.touch .tStick {
+  position: absolute; left: 18px; bottom: 18px; width: 132px; height: 132px; border-radius: 50%;
+  background: rgba(10, 12, 8, 0.42); border: 1px solid rgba(232, 210, 122, 0.45);
+  pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center;
+}
+body.touch .tKnob {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(232, 210, 122, 0.35); border: 1px solid rgba(232, 210, 122, 0.7);
+  transition: transform 0.04s linear;
+}
+body.touch .tBtns {
+  position: absolute; right: 14px; bottom: 18px; display: grid;
+  grid-template-columns: repeat(2, 52px); gap: 8px; pointer-events: none;
+}
+body.touch .tBtn {
+  width: 52px; height: 52px; border-radius: 12px; font-size: 19px; line-height: 1;
+  background: rgba(10, 12, 8, 0.55); color: #e8d27a; border: 1px solid rgba(232, 210, 122, 0.45);
+  pointer-events: auto; touch-action: manipulation; font-family: inherit;
+}
+body.touch .tBtn:active { background: rgba(232, 210, 122, 0.28); }
+body.touch .minimap { bottom: 132px; width: 132px; height: 132px; }

@@ -810,6 +810,7 @@ export class Game {
   // misc
   // ================================================================
   requestLock() {
+    if (document.body.classList.contains('touch')) return;   // no pointer lock on a touch screen
     if (NOLOCK) return;
     const canvas = $('scene');
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();

@@ -35,6 +35,8 @@ export class Player {
     this.speedScale = 1;      // < 1 when walking through water
     this.inWater = false;
     this.keys = Object.create(null);
+    this.touchMove = null;      // {f, s} from the on-screen stick, -1..1
+    this.touchSprint = false;   // stick pushed to the edge
     this.sensitivity = 1;   // scaled by the settings slider
     this._onStep = null;
 
@@ -98,7 +100,7 @@ export class Player {
   }
 
   get isSprinting() {
-    return !!(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
+    return !!(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.touchSprint);
   }
 
   update(dt) {
@@ -112,7 +114,13 @@ export class Player {
     if (this.keys['KeyD'] || this.keys['ArrowRight']) s += 1;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) s -= 1;
 
-    const moving = f !== 0 || s !== 0;
+    // ---- on-screen stick (phones): same axes as WASD ----
+    if (this.touchMove) {
+      f += this.touchMove.f;
+      s += this.touchMove.s;
+    }
+
+    const moving = Math.abs(f) > 0.02 || Math.abs(s) > 0.02;
     const wantSprint = this.isSprinting && moving && this.stamina > 2;
 
     // ---- stamina ----
