@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { World } from './world.js';
 import { Player } from './player.js';
+import { attachPlayerBody } from './playerbody.js';
 import { AudioEngine } from './audio.js';
 import { loadSave, store } from './save.js';
 import { Game } from './game.js';
@@ -24,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 const TEXTURE_SETS = ['wallpaper', 'yellow', 'carpet', 'ceiling', 'concrete', 'tiles', 'linoleum', 'linoleum_brown', 'metal', 'water'];
 
 let renderer, scene, camera, world, player, audio, game, clock;
-let composer = null, distortion = null, spatial = null;
+let composer = null, distortion = null, spatial = null, playerBody = null;
 
 async function loadTextures(onProgress) {
   const loader = new THREE.TextureLoader();
@@ -124,6 +125,7 @@ async function boot() {
   audio = new AudioEngine();
   world = new World(scene, textures);
   player = new Player(camera, world, audio, scene);
+  playerBody = attachPlayerBody(scene, player);
 
   game = new Game({ scene, camera, renderer, world, player, audio, textures });
   installTouch(game);
@@ -184,6 +186,7 @@ function animate() {
   watchFps(dt);
   try {
     if (game) game.update(dt);
+    if (playerBody) playerBody.update(dt);
     if (spatial && game) {
       try {
         spatial.setListener(camera);
