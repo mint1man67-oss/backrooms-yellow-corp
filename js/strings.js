@@ -6,6 +6,9 @@
 export const COMPANY_NAME = 'Yellow Corp';
 
 const EN = {
+  'load.textures': 'Loading surfaces…',
+  'load.world': 'Preparing the floor…',
+  'load.audio': 'Loading sound…',
   'app.title': 'THE BACKROOMS',
   'app.tagline': 'An internal safety briefing from {company}',
 
@@ -213,6 +216,9 @@ const EN = {
 };
 
 const AR = {
+  'load.textures': 'بيحمّل الأسطح…',
+  'load.world': 'بيجهّز الدور…',
+  'load.audio': 'بيحمّل الصوت…',
   'app.title': 'الباك رومز',
   'app.tagline': 'إحاطة سلامة داخلية من {company}',
 

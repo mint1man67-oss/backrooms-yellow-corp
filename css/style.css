@@ -41,7 +41,18 @@ canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
   position: fixed; inset: 0; z-index: 20;
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
+  /* انتقال ناعم بين الشاشات: بتظهر و تختفي بتلاشي بدل ما تقطع فجأة */
+  opacity: 1; visibility: visible;
+  transition: opacity 0.26s ease, visibility 0s linear 0s;
 }
+/* الشاشة المخفية بتفضل في مكانها بس شفافة، عشان التلاشي يشتغل */
+.screen.hidden {
+  display: flex !important;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.26s ease, visibility 0s linear 0.26s;
+}
+/* الشاشات اللي لازم تقطع فوراً (الشاشة الأولى قبل التحميل) */
+.screen.noFade.hidden { display: none !important; }
 .screen.center { text-align: center; }
 
 /* ---------------- shared bits ---------------- */
@@ -93,7 +104,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .panel p { font-size: 14px; line-height: 1.6; opacity: 0.9; margin-bottom: 10px; }
 
 /* ---------------- loading ---------------- */
-#loading .bar { width: 220px; height: 3px; background: rgba(255,255,255,0.12); margin: 18px auto 8px; border-radius: 2px; overflow: hidden; }
+/* شاشة التحميل: كل حاجة تحت بعضها في النص، مش في سطر واحد */
+#loading { flex-direction: column; gap: 12px; }
+#loading .brand { margin-bottom: 6px; }
+#loading .small { font-size: 12px; letter-spacing: 0.08em; color: var(--gold-dim); }
+#loading .bar { width: 240px; height: 3px; background: rgba(255,255,255,0.12); margin: 6px auto 2px; border-radius: 2px; overflow: hidden; }
 #loading .bar i { display: block; height: 100%; width: 0%; background: var(--gold); transition: width 0.2s; }
 
 /* ---------------- menu ---------------- */

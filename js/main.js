@@ -14,7 +14,7 @@ import { loadSave, store } from './save.js';
 import { Game } from './game.js';
 import { installTouch } from './touch.js';
 import { installExtras } from './game-extras.js';
-import { applyI18n, setLang } from './strings.js';
+import { t, applyI18n, setLang } from './strings.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -114,12 +114,20 @@ async function boot() {
     spatial = null;
   }
 
+  // شريط التحميل: النسبة الحقيقية + اسم المرحلة اللي بنحمّلها دلوقتي
   const setProgress = (p) => {
     $('loadBar').style.width = Math.round(p * 100) + '%';
     $('loadText').textContent = Math.round(p * 100) + '%';
   };
+  const setStage = (key) => {
+    const el = $('loadStage');
+    if (el) { el.setAttribute('data-i18n', key); el.textContent = t(key); }
+  };
 
+  setStage('load.textures');
   const textures = await loadTextures(setProgress);
+  setStage('load.world');
+  setProgress(1);
   window.__textures = textures;
 
   audio = new AudioEngine();
@@ -134,6 +142,7 @@ async function boot() {
   window.__world = world;
 
   installExtras(Game);
+  setStage('load.audio');
   await game.start();
   game.wireExtras();
   applyI18n();
