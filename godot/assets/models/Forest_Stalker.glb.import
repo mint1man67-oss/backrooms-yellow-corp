@@ -3,12 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rmr3vgcl1jxj"
-valid=false
+uid="uid://cfu1gxe7ui2go"
+path="res://.godot/imported/Forest_Stalker.glb-000ca9c7985f5add526127ff21651b49.scn"
 
 [deps]
 
 source_file="res://assets/models/Forest_Stalker.glb"
+dest_files=["res://.godot/imported/Forest_Stalker.glb-000ca9c7985f5add526127ff21651b49.scn"]
 
 [params]
 

@@ -3,12 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cly5le2j8wahy"
-valid=false
+uid="uid://d14wxdkw8f2qn"
+path="res://.godot/imported/crawler-infected.glb-3fca3717fd47f042686b587bc4993645.scn"
 
 [deps]
 
 source_file="res://assets/models/crawler-infected.glb"
+dest_files=["res://.godot/imported/crawler-infected.glb-3fca3717fd47f042686b587bc4993645.scn"]
 
 [params]
 

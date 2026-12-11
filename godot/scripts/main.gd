@@ -55,6 +55,7 @@ var update_btn: Button
 var updater: Node
 var audio: Node
 var _pending_update := {}
+var credits_panel: Control
 
 var _autotest := false
 var _shot_path := ""
@@ -72,6 +73,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_hud()
 	_build_menu_panel()
+	_build_credits_panel()
 	audio = AudioScript.new()
 	audio.name = "Audio"
 	add_child(audio)
@@ -116,8 +118,19 @@ func _ready() -> void:
 		updater.failed.connect(func(r): print("[upd] failed: ", r))
 		updater.check_latest()
 		print("[upd] check started against ", updater.API)
+	if args.has("--monstershot") and monsters.size() > 0:
+		var m = monsters[0]
+		m.wake(world.world_to_cell(player.global_position + Vector3(0, 0, -6)), 0.0)
+		m.global_position = player.global_position + Vector3(0, 0, -6)
+		m.awake = false
+		m.rotation.y = 0.0
+		print("[monster] placed 6m ahead, facing the player as when it walks")
+	if args.has("--devicetest"):
+		print("[device] ", _device_info())
 	if args.has("--panel"):
 		_set_paused(true)
+		if args.has("--devicetest"):
+			panel_status.text = _device_info()
 		print("[panel] settings panel opened")
 	if args.has("--noflash") and player != null:
 		player.flash.visible = false
@@ -242,10 +255,71 @@ func _build_menu_panel() -> void:
 	resume.pressed.connect(func(): _set_paused(false))
 	vb.add_child(resume)
 
+	var info := Button.new()
+	info.text = "Device info"
+	info.pressed.connect(func(): panel_status.text = _device_info())
+	vb.add_child(info)
+
+	var credits := Button.new()
+	credits.text = "Credits"
+	credits.pressed.connect(func(): _show_credits(true))
+	vb.add_child(credits)
+
 	var quit := Button.new()
 	quit.text = "Quit to desktop"
 	quit.pressed.connect(func(): get_tree().quit())
 	vb.add_child(quit)
+
+func _build_credits_panel() -> void:
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.visible = false
+	hud.add_child(cc)
+	credits_panel = cc
+
+	var pc := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.05, 0.04, 0.97)
+	style.border_color = Color(0.55, 0.5, 0.25)
+	style.set_border_width_all(2)
+	style.set_content_margin_all(18)
+	pc.add_theme_stylebox_override("panel", style)
+	cc.add_child(pc)
+
+	var vb := VBoxContainer.new()
+	pc.add_child(vb)
+
+	var title := _label(22, Color(0.95, 0.9, 0.65))
+	title.text = "CREDITS"
+	vb.add_child(title)
+
+	var rt := RichTextLabel.new()
+	rt.custom_minimum_size = Vector2(760, 460)
+	rt.scroll_active = true
+	rt.add_theme_font_size_override("normal_font_size", 15)
+	var f := FileAccess.open("res://CREDITS.txt", FileAccess.READ)
+	rt.text = f.get_as_text() if f != null else "CREDITS.txt is missing."
+	vb.add_child(rt)
+
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(func(): _show_credits(false))
+	vb.add_child(close)
+
+func _device_info() -> String:
+	return "Godot %s | renderer %s | %s (%s) | GL %s | %s %s" % [
+		Engine.get_version_info().string,
+		ProjectSettings.get_setting("rendering/renderer/rendering_method", "?"),
+		RenderingServer.get_video_adapter_name(),
+		RenderingServer.get_video_adapter_vendor(),
+		RenderingServer.get_video_adapter_api_version(),
+		OS.get_name(), OS.get_version()]
+
+func _show_credits(show_it: bool) -> void:
+	if credits_panel == null:
+		return
+	credits_panel.visible = show_it
+	panel.visible = not show_it and paused
 
 func _on_check_updates() -> void:
 	if _pending_update.has("url"):
@@ -603,7 +677,9 @@ func _input(event: InputEvent) -> void:
 			if st == St.MENU or st == St.DEAD or st == St.WIN:
 				start_run()
 		elif k == KEY_ESCAPE:
-			if st == St.PLAY:
+			if credits_panel != null and credits_panel.visible:
+				_show_credits(false)
+			elif st == St.PLAY:
 				_set_paused(not paused)
 		elif k == KEY_F:
 			if player != null and st == St.PLAY:

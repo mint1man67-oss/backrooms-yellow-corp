@@ -3,6 +3,8 @@ extends CharacterBody3D
 
 signal caught
 
+const MODEL_PATH := "res://assets/models/Forest_Stalker.glb"
+const TARGET_HEIGHT := 2.05
 const REPATH_TIME := 0.35
 const CATCH_DIST := 1.15
 
@@ -15,6 +17,7 @@ var _repath := 0.0
 var _path: Array = []
 var _waypoint := Vector3.ZERO
 var _cooldown := 0.0
+var _ap: AnimationPlayer
 
 func _ready() -> void:
 	collision_layer = 2
@@ -29,6 +32,8 @@ func _ready() -> void:
 	_build_visual()
 
 func _build_visual() -> void:
+	if _try_model():
+		return
 	# Tall dark silhouette with two glowing eyes. Cheap, and reads clearly
 	# in the dark when only the flashlight is on.
 	var body := MeshInstance3D.new()
@@ -69,6 +74,58 @@ func _build_visual() -> void:
 	glow.position = Vector3(0, 1.5, 0)
 	add_child(glow)
 
+## Use the real creature model when it loads; the capsule is the fallback.
+func _try_model() -> bool:
+	var packed = load(MODEL_PATH)
+	if packed == null or not (packed is PackedScene):
+		return false
+	var inst: Node3D = packed.instantiate()
+	add_child(inst)
+	var box := _model_aabb(inst)
+	if box.size.y > 0.01:
+		var k: float = TARGET_HEIGHT / box.size.y
+		inst.scale = Vector3(k, k, k)
+		inst.position.y = -box.position.y * k
+	_ap = inst.find_child("AnimationPlayer", true, false)
+	if _ap != null:
+		var names: PackedStringArray = _ap.get_animation_list()
+		if names.size() > 0:
+			_play_anim("idle", names)
+	return true
+
+func _play_anim(wanted: String, names: PackedStringArray) -> void:
+	if _ap == null:
+		return
+	var pick := names[0]
+	for n in names:
+		if n == wanted:
+			pick = n
+			break
+	_ap.get_animation(pick).loop_mode = Animation.LOOP_LINEAR
+	if _ap.current_animation != pick:
+		_ap.play(pick)
+
+func _model_aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array = [root]
+	while stack.size() > 0:
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is MeshInstance3D and n.mesh != null:
+			var b: AABB = n.get_aabb()
+			var xf: Transform3D = n.transform
+			var parent := n.get_parent()
+			while parent != null and parent != root:
+				if parent is Node3D:
+					xf = (parent as Node3D).transform * xf
+				parent = parent.get_parent()
+			b = xf * b
+			out = b if first else out.merge(b)
+			first = false
+	return out
+
 func wake(at_cell: Vector2i, chase_speed: float) -> void:
 	if world == null:
 		return
@@ -77,10 +134,14 @@ func wake(at_cell: Vector2i, chase_speed: float) -> void:
 	awake = true
 	visible = true
 	_repath = 0.0
+	if _ap != null:
+		_play_anim("arm-swing", _ap.get_animation_list())
 
 func sleep() -> void:
 	awake = false
 	visible = false
+	if _ap != null:
+		_play_anim("idle", _ap.get_animation_list())
 
 func _physics_process(delta: float) -> void:
 	if not awake or target == null or world == null:
@@ -107,7 +168,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if to_wp.length() > 0.05:
-		rotation.y = atan2(-dir.x, -dir.z)
+		# the model's front is +Z, so align +Z with the direction of travel
+		rotation.y = atan2(dir.x, dir.z)
 
 	var d := global_position.distance_to(target.global_position)
 	if d < CATCH_DIST and _cooldown <= 0.0:
