@@ -26,12 +26,12 @@ export function loadModel(path) {
 
 // monster type -> model file + the height it should stand at (metres)
 export const MONSTER_MODEL = {
-  watcher: { path: 'br/Forest_Stalker.glb', h: 2.06 },
-  sound_stalker: { path: 'br2/Infected_Runner.glb', h: 1.62 },
-  exit_mimic: { path: 'br2/Zombie_Basic.glb', h: 1.74 },
-  water_lurker: { path: 'br2/Zombie_Chubby.glb', h: 1.45 },
-  light_moth: { path: 'br2/Flying_Ghost_Skull.glb', h: 1.5 },
-  heavy_brute: { path: 'br2/Big_Orc.glb', h: 2.1 },
+  watcher: { path: 'br/Forest_Stalker.glb', h: 2.06 },          // gaunt horned stalker
+  sound_stalker: { path: 'br2/Infected_Runner.glb', h: 1.62 },   // hunched runner
+  exit_mimic: { path: 'monsters/screamer-infected.glb', h: 1.72 },
+  water_lurker: { path: 'monsters/crawler-infected.glb', h: 0.8 },
+  light_moth: { path: 'monsters/screamer-infected.glb', h: 1.7 },
+  heavy_brute: { path: 'monsters/multi-limbed-horror.glb', h: 2.05 },
 };
 
 /** Swap a monster's placeholder boxes for its model, once it is loaded. */
