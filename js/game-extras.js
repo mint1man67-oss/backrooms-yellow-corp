@@ -661,19 +661,80 @@ export function installExtras(Game) {
     },
 
     // ============================================================
-    // secret ending (placeholder cutscene)
+    // secret ending: the door that is not on the plan
+    // Five beats, then a choice. Both choices are real endings; neither
+    // drops the player back into the loop without telling them why.
     // ============================================================
     startSecretEnding() {
       this.player.enabled = false;
       $('overlay').classList.add('hidden');
+      const panel = $('ending').querySelector('.panel');
+      panel.classList.add('secretScene');
       $('endTitle').textContent = t('secret.title');
-      $('endBody').textContent = t('secret.body');
-      $('endStats').textContent = t('secret.stats', { notes: store.notes.length });
+      const body = $('endBody');
+      body.innerHTML = '';
+      $('endStats').textContent = '';
       $('endNextBtn').classList.add('hidden');
       $('endAgainBtn').classList.add('hidden');
-      $('endMenuBtn').classList.remove('hidden');
+      $('endMenuBtn').classList.add('hidden');
+      const row = panel.querySelector('.row2');
+      row.innerHTML = '';
       this.setState('ending');
       this.audio.scare();
+
+      const beats = ['secret.p1', 'secret.p2', 'secret.p3', 'secret.p4', 'secret.p5'];
+      let i = 0;
+      clearTimeout(this._secretTimer);
+      const advance = () => {
+        if (i >= beats.length) { this.secretChoice(panel, row); return; }
+        const p = document.createElement('p');
+        p.className = 'beat';
+        p.textContent = t(beats[i++]);
+        body.appendChild(p);
+        requestAnimationFrame(() => p.classList.add('in'));
+        this._secretTimer = setTimeout(advance, 2600);
+      };
+      this._secretAdvance = () => { clearTimeout(this._secretTimer); advance(); };
+      $('ending').addEventListener('click', this._secretAdvance);
+      advance();
+    },
+
+    secretChoice(panel, row) {
+      const self = this;
+      const finish = (kind) => {
+        $('ending').removeEventListener('click', this._secretAdvance);
+        clearTimeout(this._secretTimer);
+        const body = $('endBody');
+        body.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'beat in';
+        p.textContent = t(kind === 'out' ? 'secret.out' : 'secret.stay');
+        body.appendChild(p);
+        $('endStats').textContent = t('secret.stats', {
+          notes: store.notes.length,
+          total: NOTES.length,
+          cycles: store.stats.cyclesFinished || 0,
+        });
+        store.stats.secretUnlocked = 1;
+        store.stats.secretEndings = (store.stats.secretEndings || 0) + 1;
+        writeSave();
+        row.innerHTML = '';
+        const back = document.createElement('button');
+        back.className = 'primary';
+        back.textContent = t('ending.menu');
+        back.addEventListener('click', () => self.quitToMenu());
+        row.appendChild(back);
+      };
+      row.innerHTML = '';
+      const out = document.createElement('button');
+      out.className = 'primary';
+      out.textContent = t('secret.choiceOut');
+      out.addEventListener('click', (e) => { e.stopPropagation(); finish('out'); });
+      const stay = document.createElement('button');
+      stay.className = 'ghost';
+      stay.textContent = t('secret.choiceStay');
+      stay.addEventListener('click', (e) => { e.stopPropagation(); finish('stay'); });
+      row.append(out, stay);
     },
 
     // ============================================================

@@ -7,6 +7,33 @@
 
 import { store, spendMoney, writeSave } from './save.js';
 
+
+// Icon file per item (Tabler Icons, MIT) and the numbers shown in the shop
+// detail panel. Pure data: no DOM, no Three.js, so a port can reuse it as is.
+export const SHOP_ICON = {
+  almond_water: 'bottle', battery: 'battery', glowstick: 'lamp', decoy: 'speakerphone',
+  scanner: 'radar', shield: 'shield', carry: 'backpack', soles: 'shoe', boots: 'walk',
+  bulb: 'bulb', extra_life: 'heart-plus', duck: 'egg',
+  hat_cap: 'crown', hat_party: 'confetti', hat_helmet: 'helmet',
+  horn: 'volume', squeaky: 'device-mobile-message', mustache: 'sunglasses', dance: 'music',
+};
+
+const L = (en, ar) => ({ en, ar });
+export const SHOP_STATS = {
+  almond_water: [[L('Stamina', 'النفس'), '+40%'], [L('Panic blur', 'تشويش الرعب'), 'cleared'], [L('Uses', 'استخدامات'), '1']],
+  battery: [[L('Battery restored', 'شحن البطارية'), '+30%'], [L('Uses', 'استخدامات'), '1']],
+  glowstick: [[L('Lights', 'أضواء'), '3'], [L('Each lasts', 'مدة كل واحد'), '90s']],
+  decoy: [[L('Noise', 'الصوت'), '12s'], [L('Uses', 'استخدامات'), '1']],
+  scanner: [[L('Items shown', 'حاجات تظهر'), '3'], [L('Duration', 'المدة'), '4s']],
+  shield: [[L('Hits absorbed', 'ضربات بتتحمل'), '1']],
+  carry: [[L('Carry slots', 'خانات الحمل'), '+10']],
+  soles: [[L('Footstep noise', 'صوت الخطوات'), '-35%']],
+  boots: [[L('Water slowdown', 'تباطؤ المياه'), 'none']],
+  bulb: [[L('Flashlight range', 'مدى الكشاف'), '+35%'], [L('Battery life', 'عمر البطارية'), '+20%']],
+  extra_life: [[L('Catches survived', 'مسكات بتتحمل'), '1']],
+  duck: [[L('Follows you', 'بيمشي وراك'), 'always']],
+};
+
 export const SHOP = [
   {
     id: 'almond_water', price: 400, kind: 'consumable', effect: 'stamina',
@@ -139,6 +166,12 @@ export function consume(id) {
   if (store.owned[id] <= 0) delete store.owned[id];
   writeSave();
   return true;
+}
+
+// Mystery box price. First box of a cycle is free, then it climbs with
+// every box opened. Pure, so the shop row and the box itself cannot disagree.
+export function mysteryBoxPrice(boxesOpened, freeThisCycle) {
+  return freeThisCycle ? 0 : 800 + (boxesOpened || 0) * 250;
 }
 
 export function ownedCount(id) {

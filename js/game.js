@@ -12,9 +12,9 @@ import { RNG, levelSeed, seedFromText } from './rng.js';
 import { store, writeSave, addMoney, noteBest } from './save.js';
 import { t, setLang, applyI18n, getLang, isRTL, COMPANY_NAME } from './strings.js';
 import { packForCycle, difficulty, levelName, multiplierFor, LEVELS_PER_CYCLE, LOOT_TIERS } from './themes.js';
-import { Monster } from './monsters.js';
+import { Monster, MONSTER_DEFS } from './monsters.js';
 import { LootField } from './loot.js';
-import { SHOP, SHOP_BY_ID, buyItem, canBuy, consume, ownedCount, hasPerm } from './shop.js';
+import { SHOP, SHOP_BY_ID, SHOP_ICON, SHOP_STATS, buyItem, canBuy, consume, ownedCount, hasPerm, mysteryBoxPrice } from './shop.js';
 import { Lobby } from './lobby.js';
 import { CREDITS } from './credits.js';
 import { diffMods, DIFFICULTIES } from './themes.js';
@@ -144,6 +144,7 @@ export class Game {
     const show = (id, on) => $(id).classList.toggle('hidden', !on);
     show('menu', next === 'menu');
     show('settings', next === 'settings');
+    show('help', next === 'help');
     show('intro', next === 'intro');
     show('lobby', next === 'lobby');
     show('hud', next === 'level' || next === 'paused');
@@ -659,6 +660,7 @@ export class Game {
     body.innerHTML = '';
     $('tabCos').classList.toggle('on', which === 'cos');
     $('tabShop').classList.toggle('on', which === 'shop');
+    $('lobby').classList.toggle('shopOpen', which === 'shop');
     this.lobbyTab = which;
 
     if (which === 'cos') {
@@ -732,45 +734,204 @@ export class Game {
       kit.innerHTML = `<b>${t('lobby.inventory')}</b><br>${owned.concat(perms).join(' · ') || '—'}`;
       body.appendChild(kit);
     } else {
-      for (const item of SHOP) {
-        const row = document.createElement('div');
-        row.className = 'shopItem';
-        const info = document.createElement('div');
-        info.className = 'info';
-        const nm = document.createElement('div');
-        nm.className = 'nm';
-        nm.textContent = item.name[isRTL() ? 'ar' : 'en'];
-        const ds = document.createElement('div');
-        ds.className = 'ds';
-        ds.textContent = item.desc[isRTL() ? 'ar' : 'en'];
-        const tag = document.createElement('div');
-        tag.className = 'tag';
-        tag.textContent = t('shop.' + item.kind);
-        info.append(nm, ds, tag);
-
-        const btn = document.createElement('button');
-        const owned = store.perms[item.id];
-        const count = store.owned[item.id] || 0;
-        if (owned) {
-          btn.textContent = t('shop.owned');
-          btn.disabled = true;
-        } else {
-          btn.innerHTML = `<span class="price">${item.price}</span> · ${t('shop.buy')}${count ? ' (' + count + ')' : ''}`;
-          btn.disabled = !canBuy(item);
-          btn.addEventListener('click', () => {
-            if (buyItem(item)) {
-              this.updateLobbyHeader();
-              this.renderLobbyPanel('shop');
-              this.audio.flicker();
-            } else {
-              this.toast(t('shop.poor'));
-            }
-          });
-        }
-        row.append(info, btn);
-        body.appendChild(row);
-      }
+      this.renderShop(body);
     }
+  }
+
+  // ================================================================
+  // shop (direction C: a store, not a debug list)
+  // ================================================================
+  _shopCard(item, selected) {
+    const lang = getLang();
+    const card = document.createElement('button');
+    card.className = 'shopCard' + (selected ? ' sel' : '');
+    const owned = !!store.perms[item.id];
+    const count = store.owned[item.id] || 0;
+    const afford = store.money >= item.price;
+
+    const ico = document.createElement('span');
+    ico.className = 'ico';
+    const file = SHOP_ICON[item.id] || 'box';
+    ico.style.webkitMaskImage = `url(assets/icons/${file}.svg)`;
+    ico.style.maskImage = `url(assets/icons/${file}.svg)`;
+
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = item.name[lang] || item.name.en;
+
+    const pr = document.createElement('span');
+    pr.className = 'pr' + (owned || afford ? '' : ' na');
+    pr.textContent = String(item.price);
+
+    const st = document.createElement('span');
+    if (owned) {
+      const isWorn = item.kind === 'cosmetic' && item.slot && store.cos[item.slot] === item.value;
+      st.className = 'st ' + (isWorn ? 'eq' : 'own');
+      st.textContent = isWorn ? t('shop.equipped') : t('shop.owned');
+    } else if (count) {
+      st.className = 'st own';
+      st.textContent = `x${count}`;
+    } else {
+      st.className = 'st';
+      st.textContent = '';
+    }
+
+    card.append(ico, nm, pr, st);
+    card.addEventListener('click', () => {
+      this.shopSel = item.id;
+      this.renderLobbyPanel('shop');
+    });
+    return card;
+  }
+
+  _shopDetail(item) {
+    const lang = getLang();
+    const el = document.createElement('div');
+    el.className = 'shopDetailIn';
+    const owned = !!store.perms[item.id];
+    const count = store.owned[item.id] || 0;
+
+    const h = document.createElement('h3');
+    h.textContent = item.name[lang] || item.name.en;
+    const price = document.createElement('div');
+    price.className = 'dprice';
+    price.textContent = owned ? t('shop.owned') : `${item.price} ${t('shop.coins') || ''}`.trim();
+    const desc = document.createElement('p');
+    desc.className = 'dbody';
+    desc.textContent = item.desc[lang] || item.desc.en;
+    el.append(h, price, desc);
+
+    const stats = SHOP_STATS[item.id] || [];
+    if (stats.length) {
+      const nums = document.createElement('div');
+      nums.className = 'nums';
+      for (const [label, value] of stats) {
+        const row = document.createElement('div');
+        const l = document.createElement('span');
+        l.textContent = label[lang] || label.en;
+        const v = document.createElement('b');
+        v.textContent = value;
+        row.append(l, v);
+        nums.appendChild(row);
+      }
+      el.appendChild(nums);
+    }
+
+    const meta = document.createElement('p');
+    meta.className = 'meta';
+    if (item.kind === 'cosmetic') meta.textContent = t('shop.wornNotSpent');
+    else if (item.kind === 'permanent') meta.textContent = t('shop.keptForever');
+    else meta.textContent = t('shop.spentInRun');
+    el.appendChild(meta);
+
+    // what changes for him, in coins, before he commits
+    if (!owned) {
+      const after = document.createElement('div');
+      after.className = 'nums after';
+      const r1 = document.createElement('div');
+      const l1 = document.createElement('span');
+      l1.textContent = t('shop.balance');
+      const v1 = document.createElement('b');
+      v1.textContent = String(store.money);
+      r1.append(l1, v1);
+      const r2 = document.createElement('div');
+      const l2 = document.createElement('span');
+      l2.textContent = t('shop.afterBuy');
+      const v2 = document.createElement('b');
+      const left = store.money - item.price;
+      v2.textContent = left >= 0 ? String(left) : t('shop.need', { n: -left });
+      r2.append(l2, v2);
+      after.append(r1, r2);
+      el.appendChild(after);
+    } else if (count) {
+      const own = document.createElement('div');
+      own.className = 'nums after';
+      const r = document.createElement('div');
+      const l = document.createElement('span');
+      l.textContent = t('shop.youOwn');
+      const v = document.createElement('b');
+      v.textContent = String(count);
+      r.append(l, v);
+      own.appendChild(r);
+      el.appendChild(own);
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'buy' + (owned || !canBuy(item) ? ' off' : '');
+    if (owned) {
+      btn.textContent = t('shop.owned');
+      btn.disabled = true;
+    } else if (!canBuy(item)) {
+      btn.textContent = t('shop.need', { n: item.price - store.money });
+      btn.disabled = true;
+    } else {
+      btn.textContent = t('shop.buyPrice', { price: item.price });
+      btn.addEventListener('click', () => {
+        if (buyItem(item)) {
+          this.audio.flicker();
+          this.updateLobbyHeader();
+          this.renderLobbyPanel('shop');
+        } else {
+          this.toast(t('shop.poor'));
+        }
+      });
+    }
+    el.appendChild(btn);
+    return el;
+  }
+
+  renderShop(body) {
+    const wrap = document.createElement('div');
+    wrap.className = 'shopWrap';
+    const left = document.createElement('div');
+    left.className = 'shopLeft';
+    const detail = document.createElement('aside');
+    detail.className = 'shopDetail';
+    wrap.append(left, detail);
+    body.appendChild(wrap);
+
+    const sel = this.shopSel && SHOP_BY_ID[this.shopSel] ? this.shopSel : SHOP[0].id;
+    this.shopSel = sel;
+
+    const sections = [
+      ['shop.sectConsumables', SHOP.filter((i) => i.kind === 'consumable')],
+      ['shop.sectPermanent', SHOP.filter((i) => i.kind === 'permanent')],
+      ['shop.sectCosmetic', SHOP.filter((i) => i.kind === 'cosmetic')],
+    ];
+    for (const [key, items] of sections) {
+      const h = document.createElement('div');
+      h.className = 'shopSect';
+      h.textContent = t(key);
+      left.appendChild(h);
+      const grid = document.createElement('div');
+      grid.className = 'shopGrid';
+      for (const item of items) grid.appendChild(this._shopCard(item, item.id === sel));
+      left.appendChild(grid);
+    }
+
+    // the mystery box: its own block, honest about what it can give
+    const free = store.freeBoxCycle !== this.cycle;
+    const boxPrice = mysteryBoxPrice(store.stats.boxesOpened, free);
+    const box = document.createElement('div');
+    box.className = 'shopBox';
+    const txt = document.createElement('div');
+    txt.className = 'txt';
+    const bn = document.createElement('div');
+    bn.className = 'bn';
+    bn.textContent = t('shop.boxTitle');
+    const bt = document.createElement('div');
+    bt.className = 'bt';
+    bt.textContent = t('shop.boxDesc');
+    txt.append(bn, bt);
+    const roll = document.createElement('button');
+    roll.className = 'ghost boxRollBtn';
+    roll.textContent = (free ? '0' : String(boxPrice)) + ' · ' + t('shop.boxRoll');
+    roll.addEventListener('click', () => this.openMysteryBox());
+    box.append(txt, roll);
+    left.appendChild(box);
+
+    const item = SHOP_BY_ID[sel];
+    if (item) detail.appendChild(this._shopDetail(item));
   }
 
   // ================================================================
@@ -781,7 +942,85 @@ export class Game {
     applyI18n();
   }
 
+  // ================================================================
+  // help / how to play
+  // ================================================================
+  // Rows live in strings.js as "label|text" so both languages stay in one
+  // file; the residents come straight from MONSTER_DEFS, so the screen can
+  // never drift from the rules the game actually runs.
+  _helpRow(label, text) {
+    return `<b>${label}</b><span>${text}</span>`;
+  }
+
+  renderHelp() {
+    const keys = $('helpKeys');
+    keys.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const raw = t(`help.c${i}`);
+      if (!raw || raw.startsWith('help.')) break;
+      const [label, text] = raw.split('|');
+      const row = document.createElement('div');
+      row.className = 'helpRow';
+      row.innerHTML = this._helpRow(label, text || '');
+      keys.appendChild(row);
+    }
+    const fill = (el, prefix, count) => {
+      el.innerHTML = '';
+      for (let i = 1; i <= count; i++) {
+        const raw = t(`${prefix}${i}`);
+        if (!raw || raw.startsWith(prefix)) break;
+        const [lead, text] = raw.split('|');
+        const li = document.createElement('li');
+        li.innerHTML = `<b>${lead}</b> ${text || ''}`;
+        el.appendChild(li);
+      }
+    };
+    fill($('helpRun'), 'help.r', 8);
+    fill($('helpAlive'), 'help.a', 8);
+    const ents = $('helpEnts');
+    ents.innerHTML = '';
+    Object.keys(MONSTER_DEFS).forEach((id, i) => {
+      const def = MONSTER_DEFS[id];
+      const li = document.createElement('li');
+      const num = String(i + 1).padStart(2, '0');
+      li.innerHTML = `<b>${num} · ${def.name[getLang()] || def.name.en}</b><span>${def.hint[getLang()] || def.hint.en}</span>`;
+      ents.appendChild(li);
+    });
+    this.setHelpPage(1);
+  }
+
+  setHelpPage(n) {
+    this.helpPage = n;
+    $('help').dataset.hpage = String(n);
+    $('helpPageNum').textContent = t('help.page', { page: n });
+    $('helpPrev').disabled = n === 1;
+    $('helpNext').disabled = n === 2;
+  }
+
+  openHelp() {
+    this.prevState = this.state;
+    this.renderHelp();
+    this.setState('help');
+  }
+
+  closeHelp() {
+    this.setState('menu');
+    this.refreshMenu();
+  }
+
+  // The film layer (grain, scanlines) is CSS, so the settings only have to
+  // switch classes on <body>: fx-full / fx-reduced / fx-off for the effect
+  // level, and quality-low thins the grain out on a weak machine.
+  _applyFilmClasses() {
+    const b = document.body.classList;
+    b.toggle('fx-full', store.fx === 'full');
+    b.toggle('fx-reduced', store.fx === 'reduced');
+    b.toggle('fx-off', store.fx === 'off');
+    b.toggle('quality-low', store.quality === 'low');
+  }
+
   _applySettings() {
+    this._applyFilmClasses();
     if (this.audio.master) this.audio.master.gain.value = store.volume * 0.9;
     this.player.sensitivity = 0.85 + store.sensitivity * 0.5;
     if (this.renderer) {
@@ -913,6 +1152,10 @@ export class Game {
       [...$('langSeg').children].forEach((b) => b.classList.toggle('on', b === e.target));
       this.setLanguage(l);
     });
+    $('helpBtn').addEventListener('click', () => this.openHelp());
+    $('helpClose').addEventListener('click', () => this.closeHelp());
+    $('helpNext').addEventListener('click', () => this.setHelpPage(Math.min(2, (this.helpPage || 1) + 1)));
+    $('helpPrev').addEventListener('click', () => this.setHelpPage(Math.max(1, (this.helpPage || 1) - 1)));
     $('langBtn').addEventListener('click', () => this.setLanguage(store.lang === 'ar' ? 'en' : 'ar'));
     $('creditsBtn').addEventListener('click', () => $('credits').classList.remove('hidden'));
     $('closeCredits').addEventListener('click', () => $('credits').classList.add('hidden'));

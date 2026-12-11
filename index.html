@@ -71,11 +71,14 @@
     <button id="playBtn" class="primary big" data-i18n="menu.play">Play</button>
     <div class="row2">
       <button id="settingsBtn" class="ghost" data-i18n="menu.settings">Settings</button>
-      <button id="creditsBtn" class="ghost" data-i18n="menu.credits">Credits</button>
+      <button id="helpBtn" class="ghost" data-i18n="menu.help">Help</button>
     </div>
     <div class="row2">
       <button id="journalBtn" class="ghost" data-i18n="menu.journal">Journal</button>
       <button id="achBtn" class="ghost" data-i18n="menu.achievements">Achievements</button>
+    </div>
+    <div class="row2">
+      <button id="creditsBtn" class="ghost" data-i18n="menu.credits">Credits</button>
     </div>
     <p class="small best" id="bestLine"></p>
     <p class="small langRow">
@@ -90,14 +93,17 @@
     <h2 data-i18n="settings.title">Settings</h2>
     <label class="slider">
       <span data-i18n="settings.volume">Volume</span>
+      <small class="setHint" data-i18n="settings.volumeHint"></small>
       <input id="volRange" type="range" min="0" max="100" value="80" />
     </label>
     <label class="slider">
       <span data-i18n="settings.sensitivity">Mouse sensitivity</span>
+      <small class="setHint" data-i18n="settings.sensitivityHint"></small>
       <input id="sensRange" type="range" min="20" max="250" value="100" />
     </label>
     <div class="segRow">
       <span data-i18n="settings.quality">Quality</span>
+      <small class="setHint" data-i18n="settings.qualityHint"></small>
       <div class="seg" id="qualitySeg">
         <button data-q="auto" class="on" data-i18n="quality.auto">Auto</button>
         <button data-q="high" data-i18n="quality.high">High</button>
@@ -106,6 +112,7 @@
     </div>
     <div class="segRow">
       <span data-i18n="settings.language">Language</span>
+      <small class="setHint" data-i18n="settings.languageHint"></small>
       <div class="seg" id="langSeg">
         <button data-l="en">English</button>
         <button data-l="ar">العربية</button>
@@ -113,13 +120,53 @@
     </div>
     <div class="segRow">
       <span data-i18n="settings.effects">Camera effects</span>
+      <small class="setHint" data-i18n="settings.effectsHint"></small>
       <div class="seg" id="fxSeg">
         <button data-fx="full" class="on" data-i18n="fx.full">Full</button>
         <button data-fx="reduced" data-i18n="fx.reduced">Reduced</button>
         <button data-fx="off" data-i18n="fx.off">Off</button>
       </div>
     </div>
+    <p class="small setNote" data-i18n="settings.note"></p>
     <button id="settingsClose" class="primary" data-i18n="settings.close">Back</button>
+  </div>
+</div>
+
+<!-- ---------------- help ---------------- -->
+<div id="help" class="screen hidden center" data-hpage="1">
+  <div class="panel helpPanel">
+    <div class="helpHead">
+      <h2 data-i18n="help.title">How to play</h2>
+      <span class="helpMeta" data-i18n="help.meta">TAPE 04</span>
+    </div>
+    <div class="helpBody">
+      <section class="helpPage" data-page="1">
+        <div class="helpCol">
+          <h3 data-i18n="help.controls">Controls</h3>
+          <div class="helpKeys" id="helpKeys"></div>
+        </div>
+        <div class="helpCol">
+          <h3 data-i18n="help.run">A run</h3>
+          <ul class="helpList" id="helpRun"></ul>
+        </div>
+      </section>
+      <section class="helpPage" data-page="2">
+        <div class="helpCol">
+          <h3 data-i18n="help.alive">Staying alive</h3>
+          <ul class="helpList" id="helpAlive"></ul>
+        </div>
+        <div class="helpCol">
+          <h3 data-i18n="help.residents">The residents</h3>
+          <ul class="helpList helpEnts" id="helpEnts"></ul>
+        </div>
+      </section>
+    </div>
+    <div class="helpFoot">
+      <button id="helpPrev" class="ghost tiny">◂</button>
+      <span class="helpPageNum" id="helpPageNum"></span>
+      <button id="helpNext" class="ghost tiny">▸</button>
+      <button id="helpClose" class="primary" data-i18n="help.close">Back</button>
+    </div>
   </div>
 </div>
 

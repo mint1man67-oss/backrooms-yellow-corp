@@ -147,6 +147,16 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   backdrop-filter: blur(8px);
 }
 html[dir="rtl"] .lobbyPanel { left: auto; right: 20px; }
+/* the shop needs the room: a wider panel while its tab is open */
+#lobby.shopOpen .lobbyPanel { width: min(1010px, calc(100vw - 40px)); max-height: calc(100% - 186px); }
+#lobby.shopOpen .tabs { width: 300px; }
+html[dir="rtl"] #lobby.shopOpen .lobbyPanel { left: auto; right: 20px; }
+@media (max-width: 760px) {
+  #lobby .topBar { flex-wrap: wrap; gap: 6px; }
+  #lobby .topBar .money { margin-inline-start: auto; }
+  #lobby.shopOpen .lobbyPanel { left: 10px; right: 10px; width: auto; max-height: 66vh; }
+  html[dir="rtl"] #lobby.shopOpen .lobbyPanel { left: 10px; right: 10px; }
+}
 .tabs { display: flex; border-bottom: 1px solid var(--line); }
 .tab { flex: 1; border: none; border-radius: 0; padding: 13px; font-size: 13px; letter-spacing: 0.06em; }
 .tab.on { color: var(--gold); background: rgba(232, 210, 122, 0.12); box-shadow: inset 0 -2px 0 var(--gold); }
@@ -359,3 +369,273 @@ body.touch .tBtn {
 }
 body.touch .tBtn:active { background: rgba(232, 210, 122, 0.28); }
 body.touch .minimap { bottom: 132px; width: 132px; height: 132px; }
+
+/* ---------------- secret ending ---------------- */
+#ending .panel.secretScene {
+  border-color: rgba(196, 52, 42, 0.55);
+  box-shadow: 0 0 0 1px rgba(196, 52, 42, 0.18), 0 24px 80px rgba(0, 0, 0, 0.75) inset;
+  background: linear-gradient(180deg, rgba(20, 8, 6, 0.96), rgba(8, 6, 5, 0.98));
+}
+#ending .panel.secretScene h2 { color: #e8d27a; letter-spacing: 0.06em; }
+#ending .panel.secretScene .beat {
+  opacity: 0; transform: translateY(6px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+  font-size: 14px; line-height: 1.7; color: #ded4b4;
+}
+#ending .panel.secretScene .beat.in { opacity: 1; transform: none; }
+#ending .panel.secretScene .row2 { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ==================================================================
+   FOUND FOOTAGE THEME (direction C)
+   One cheap film layer under all UI (no WebGL cost), tape-framed
+   panels, chromatic split only on display type, mono for numbers.
+   Arabic body text never sits under the grain: the film layer is
+   z-index 12, every screen is z-index 20 and the HUD is 15.
+   ================================================================== */
+:root {
+  --ink: #0c0a07;
+  --paper: #e6dcbb;
+  --gold: #e8d27a;
+  --gold-dim: #a89a6c;
+  --rust: #c46a3a;
+  --tape: #4a4231;
+  --danger: #c4342a;
+  --ok: #a9d98a;
+  --panel: rgba(12, 10, 7, 0.94);
+  --line: rgba(232, 210, 122, 0.3);
+}
+
+html, body { background: #070605; color: var(--paper); }
+
+/* ---- the film layer: scanlines + two soft noise bands, pure CSS ---- */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 12; pointer-events: none;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.055) 0 1px, rgba(0,0,0,0.10) 1px 3px),
+    repeating-radial-gradient(circle at 22% 18%, rgba(255,255,255,0.05) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 80% at 50% 40%, rgba(232,210,122,0.05), transparent 70%);
+  opacity: 0.5;
+  animation: none;
+}
+body.fx-reduced::after { opacity: 0.26; }
+body.fx-off::after { opacity: 0; }
+body.quality-low::after {
+  /* on the weakest setting keep the tape feel but halve the work */
+  background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.04) 0 2px, rgba(0,0,0,0.08) 2px 5px);
+  opacity: 0.34;
+}
+@keyframes tapeDrift { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 0 6px, 3px 4px, 0 0; } }
+body.fx-full::after { animation: tapeDrift 2.6s steps(2, end) infinite; }
+
+#vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 34%, rgba(0,0,0,0.9) 100%); }
+
+/* ---- type ---- */
+.brand, .panel h2, #endTitle {
+  font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-shadow: -2px 0 rgba(196,52,42,0.42), 2px 0 rgba(79,163,184,0.34), 0 0 26px rgba(232,210,122,0.22);
+}
+.tagline, .small, .hint { color: var(--gold-dim); }
+body.rtl .brand, body.rtl .panel h2, html[dir="rtl"] .brand {
+  text-shadow: 0 0 22px rgba(232,210,122,0.25);   /* no split behind Arabic */
+}
+
+/* ---- panels are monitors ---- */
+.panel, .menuCard {
+  border: 2px solid var(--tape);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(14,12,8,0.97), rgba(9,8,6,0.99));
+  box-shadow: 0 0 0 5px #14120c, 0 0 0 6px #24211a, 0 30px 70px rgba(0,0,0,0.75);
+  backdrop-filter: none;                          /* cheap on old GPUs */
+}
+.panel::before, .menuCard::before {
+  content: ""; display: block; height: 10px; margin: -26px -26px 18px;
+  background: repeating-linear-gradient(45deg, #d9c25e 0 10px, #17140e 10px 20px);
+  opacity: 0.55;
+}
+.panel h2 { color: var(--gold); }
+
+/* ---- buttons ---- */
+button {
+  border-radius: 3px; border: 1px solid rgba(232,210,122,0.45);
+  background: rgba(10,9,6,0.6); letter-spacing: 0.08em;
+}
+button:hover { background: rgba(232,210,122,0.12); border-color: var(--gold); }
+button.primary {
+  background: linear-gradient(180deg, #e9d489, #c2a24f); color: #17130a;
+  border-color: #f0e3ad; box-shadow: 0 3px 0 #3a2f14;
+}
+button.primary:hover { background: linear-gradient(180deg, #f6e6a2, #d2b25c); }
+button.ghost { background: rgba(255,255,255,0.02); border-style: dashed; }
+
+/* ---- menu ---- */
+#menu .brand { font-size: clamp(30px, 6vw, 58px); letter-spacing: 0.03em; }
+#menu .tagline { letter-spacing: 0.34em; font-size: 11px; text-transform: uppercase; }
+#menu::before {
+  content: "REC"; position: fixed; top: 18px; left: 20px; z-index: 21;
+  font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.28em;
+  color: var(--danger); text-shadow: 0 0 10px rgba(196,52,42,0.6);
+}
+#menu::after {
+  content: "TAPE 04 · YELLOW CORP · SAFETY BRIEFING"; position: fixed; bottom: 16px; left: 20px; z-index: 21;
+  font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.24em; color: var(--gold-dim);
+}
+html[dir="rtl"] #menu::after { content: "شريط ٤ · يلو كورب · إحاطة سلامة"; letter-spacing: 0; }
+
+/* ---- lobby: camera monitor + one hand annotation ---- */
+#lobby .lobbyPanel {
+  border: 2px solid var(--tape); border-radius: 3px;
+  box-shadow: 0 0 0 5px #14120c, 0 0 0 6px #24211a, 0 24px 60px rgba(0,0,0,0.7);
+}
+#lobby .lobbyFoot { border-top: 1px dashed rgba(232,210,122,0.22); }
+#lobby .lobbyFoot::before {
+  content: "they count the tills after every shift";
+  position: absolute; left: 18px; top: -26px;
+  font-family: 'Cairo', serif; font-style: italic; font-size: 13px; color: var(--rust);
+  transform: rotate(-1.6deg); pointer-events: none;
+}
+html[dir="rtl"] #lobby .lobbyFoot::before { content: "بيعدّوا الخزاين بعد كل وردية"; right: 18px; left: auto; }
+
+/* ---- HUD ---- */
+#hud::before {
+  content: "● REC"; position: fixed; top: 14px; left: 16px; z-index: 16;
+  font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.26em;
+  color: var(--danger); opacity: 0.9;
+}
+#hud .hudTop, #hud .hudBottom { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; }
+#hud .meter, #hud .meterBar { border-color: rgba(232,210,122,0.4); }
+#minimap { border: 1px solid rgba(232,210,122,0.45); border-radius: 3px; background: rgba(0,0,0,0.6); }
+#hidePrompt::after { content: " — do not look at it"; color: var(--rust); font-style: italic; }
+html[dir="rtl"] #hidePrompt::after { content: " — متبصش فيه"; }
+
+/* ---- death + ending ---- */
+#dead { background: radial-gradient(ellipse at center, rgba(120,20,14,0.35), rgba(4,3,2,0.96)); }
+#dead .panel { border-color: rgba(196,52,42,0.55); }
+#ending .panel { border-color: rgba(232,210,122,0.4); }
+#ending .panel::after {
+  content: ""; display: block; height: 8px; margin: 18px -26px -26px;
+  background: repeating-linear-gradient(45deg, #d9c25e 0 10px, #17140e 10px 20px);
+  opacity: 0.45;
+}
+
+/* ---- credits ---- */
+#credits .panel { max-height: 88vh; }
+#credits .panel h2 { letter-spacing: 0.24em; text-transform: uppercase; font-size: 15px; }
+
+/* ---- help screen (direction C, same tape framing as the rest) ---- */
+#help .helpPanel { width: min(1080px, 94vw); max-height: 94vh; overflow: auto; padding: 16px 22px 12px; text-align: left; }
+html[dir="rtl"] #help .helpPanel { text-align: right; }
+#help .helpHead { display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+  border-bottom: 1px solid rgba(232,210,122,0.18); padding-bottom: 10px; }
+#help .helpHead h2 { margin: 0; }
+#help .helpMeta { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10px;
+  letter-spacing: 0.24em; color: var(--gold-dim); }
+#help .helpBody { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-top: 10px; }
+#help .helpPage { display: contents; }
+#help .helpCol { min-width: 0; }
+#help .helpCol h3 { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10px;
+  letter-spacing: 0.24em; color: var(--gold); font-weight: 400; margin: 0 0 8px; text-align: inherit; }
+#help .helpKeys { display: block; }
+#help .helpRow { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; align-items: start; margin-bottom: 5px; }
+#help .helpKeys b { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 400;
+  color: var(--paper); border: 1px solid var(--tape); background: rgba(255,255,255,0.03);
+  padding: 3px 7px; text-align: center; white-space: nowrap; }
+#help .helpKeys span { font-size: 12.5px; line-height: 1.4; color: var(--paper); opacity: 0.92; text-align: inherit; }
+#help .helpList { list-style: none; margin: 0; padding: 0; }
+#help .helpList li { font-size: 12px; line-height: 1.42; color: var(--paper); opacity: 0.92;
+  padding-left: 13px; position: relative; margin-bottom: 5px; }
+#help .helpList li::before { content: "▸"; position: absolute; left: 0; top: 0; color: var(--rust); font-size: 9px; }
+#help .helpList li b { color: var(--pale); font-weight: 600; }
+#help .helpEnts li b { display: block; font-size: 12px; margin-bottom: 1px; }
+#help .helpEnts li span { color: var(--paper); opacity: 0.75; }
+#help .helpFoot { display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+  border-top: 1px solid rgba(232,210,122,0.18); margin-top: 10px; padding-top: 9px; }
+#help .helpPageNum { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 10px;
+  letter-spacing: 0.2em; color: var(--gold-dim); }
+#help .helpFoot .primary { margin: 0; }
+html[dir="rtl"] #help .helpList li { padding-left: 0; padding-right: 13px; }
+html[dir="rtl"] #help .helpList li::before { left: auto; right: 0; }
+
+/* phone: one page at a time, bigger type, film grain kept off the text */
+@media (max-width: 760px) {
+  #help .helpPanel { width: 96vw; max-height: 94vh; padding: 14px 15px 12px; }
+  #help .helpBody { grid-template-columns: 1fr; gap: 14px; }
+  #help .helpPage[data-page="2"] { display: none; }
+  #help[data-hpage="2"] .helpPage[data-page="1"] { display: none; }
+  #help[data-hpage="2"] .helpPage[data-page="2"] { display: block; }
+  #help .helpKeys span, #help .helpList li, #help .helpEnts li b { font-size: 14px; line-height: 1.65; }
+  #help .helpKeys b { font-size: 11.5px; padding: 4px 8px; }
+  #help .helpEnts li span { font-size: 13px; line-height: 1.55; }
+  #help .helpFoot { justify-content: space-between; }
+}
+@media (min-width: 761px) {
+  #helpPrev, #helpNext, #help .helpPageNum { display: none; }
+}
+
+/* settings: one-line explanations + the save note */
+.segRow { flex-wrap: wrap; }
+.setHint { display: block; flex: 1 0 100%; order: 3; font-size: 11px; line-height: 1.35;
+  color: var(--gold-dim); margin-top: 4px; font-style: normal; text-align: start; }
+.slider { flex-wrap: wrap; }
+.slider .setHint { flex: 1 0 100%; order: 3; }
+.setNote { color: var(--gold-dim); margin: 12px 0 10px; font-size: 11px; }
+
+/* ---- shop (direction C: a store, not a list) ---- */
+#lobbyBody .shopWrap { display: grid; grid-template-columns: 1fr 288px; gap: 14px; align-items: start; }
+#lobbyBody .shopLeft { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+#lobbyBody .shopSect { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 9px;
+  letter-spacing: 0.24em; color: var(--gold-dim); margin-top: 4px; }
+#lobbyBody .shopGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#lobbyBody .shopCard { display: flex; flex-direction: column; gap: 3px; padding: 8px 9px; min-height: 84px;
+  text-align: start; background: rgba(10,9,6,0.62); border: 1px solid var(--tape); border-radius: 2px;
+  cursor: pointer; font: inherit; color: var(--paper); }
+#lobbyBody .shopCard:hover { border-color: rgba(232,210,122,0.45); }
+#lobbyBody .shopCard.sel { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(232,210,122,0.28); }
+#lobbyBody .shopCard .ico { width: 19px; height: 19px; background: var(--gold);
+  -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; opacity: 0.9; }
+#lobbyBody .shopCard .nm { font-size: 12px; line-height: 1.2; color: var(--pale); }
+#lobbyBody .shopCard .pr { margin-top: auto; font-family: 'DejaVu Sans Mono', ui-monospace, monospace;
+  font-size: 11.5px; color: var(--gold); }
+#lobbyBody .shopCard .pr.na { color: #6f6650; }
+#lobbyBody .shopCard .st { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 8px;
+  letter-spacing: 0.14em; color: var(--gold-dim); min-height: 10px; }
+#lobbyBody .shopCard .st.own { color: #8ef0a0; }
+#lobbyBody .shopCard .st.eq { color: var(--gold); }
+
+#lobbyBody .shopBox { margin-top: 6px; border: 1px solid var(--rust); background: rgba(196,106,58,0.07);
+  padding: 9px 11px; display: flex; align-items: center; gap: 12px; }
+#lobbyBody .shopBox .txt { flex: 1; min-width: 0; }
+#lobbyBody .shopBox .bn { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 9px;
+  letter-spacing: 0.2em; color: var(--rust); }
+#lobbyBody .shopBox .bt { font-size: 10.5px; line-height: 1.4; color: var(--paper); margin-top: 3px; opacity: 0.9; }
+#lobbyBody .shopBox .boxRollBtn { white-space: nowrap; font-size: 11px; padding: 7px 10px; }
+
+#lobbyBody .shopDetail { border: 1px solid var(--tape); background: rgba(10,9,6,0.82); padding: 12px 12px 11px;
+  position: sticky; top: 0; }
+#lobbyBody .shopDetail h3 { font-family: 'Cairo', 'DejaVu Serif', serif; font-size: 18px; font-weight: 400;
+  color: var(--pale); line-height: 1.15; margin: 0; }
+#lobbyBody .shopDetail .dprice { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 13px;
+  color: var(--gold); margin-top: 4px; }
+#lobbyBody .shopDetail .dbody { font-size: 11.5px; line-height: 1.5; color: var(--paper); margin: 9px 0 0; opacity: 0.92; }
+#lobbyBody .shopDetail .nums { margin-top: 9px; border-top: 1px dotted rgba(232,210,122,0.2); padding-top: 8px;
+  display: grid; gap: 4px; }
+#lobbyBody .shopDetail .nums.after { border-top-style: solid; }
+#lobbyBody .shopDetail .nums div { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--gold-dim); }
+#lobbyBody .shopDetail .nums b { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-weight: 400; color: var(--pale); }
+#lobbyBody .shopDetail .meta { font-size: 10px; line-height: 1.4; color: var(--gold-dim); margin: 9px 0 0; }
+#lobbyBody .shopDetail .buy { width: 100%; margin-top: 11px; padding: 10px 0; text-align: center;
+  background: linear-gradient(180deg, #e9d489, #c2a24f); color: #17130a; border: 1px solid #f0e3ad;
+  border-radius: 3px; font-family: 'Cairo', sans-serif; font-size: 12.5px; letter-spacing: 0.08em; cursor: pointer; }
+#lobbyBody .shopDetail .buy.off { background: transparent; border: 1px dashed var(--tape); color: #7a6f57; cursor: default; }
+
+@media (max-width: 760px) {
+  #lobbyBody .shopWrap { grid-template-columns: 1fr; }
+  #lobbyBody .shopGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #lobbyBody .shopDetail { position: static; }
+  #lobbyBody .shopCard { min-height: 92px; }
+  #lobbyBody .shopCard .nm { font-size: 13px; }
+  #lobbyBody .shopDetail h3 { font-size: 19px; }
+  #lobbyBody .shopDetail .dbody { font-size: 13px; line-height: 1.6; }
+  #lobbyBody .shopDetail .nums div { font-size: 12.5px; }
+}
