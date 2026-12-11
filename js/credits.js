@@ -43,6 +43,17 @@ export const CREDITS = [
     ],
   },
   {
+    group: 'Surfaces, lighting and props (CC0 — public domain)',
+    items: [
+      { name: 'Wall, floor and ceiling scans (7 sets: carpet, ceiling, plaster, wallpaper, concrete, linoleum)',
+        author: 'Poly Haven', licence: 'CC0 1.0', url: 'https://polyhaven.com/textures' },
+      { name: 'HDRI lighting (debris basement corridor, large corridor)', author: 'Poly Haven',
+        licence: 'CC0 1.0', url: 'https://polyhaven.com/hdris' },
+      { name: 'Props (desk, chairs, shelving, pipes, lamps, crates, clock, generator, camera)',
+        author: 'Poly Haven', licence: 'CC0 1.0', url: 'https://polyhaven.com/models' },
+    ],
+  },
+  {
     group: 'Audio',
     items: [
       { name: 'Ambient loops, footsteps, doors and stings (17 ogg files)',

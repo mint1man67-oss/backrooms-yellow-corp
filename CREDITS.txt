@@ -60,3 +60,14 @@ Built with three.js. Every third-party asset, its author, source and licence:
   licence: SIL Open Font License 1.1
 
 Thanks for playing. Remember: a safe worker is a productive worker.
+
+
+Poly Haven (polyhaven.com) — CC0
+  Wall, floor and ceiling scans: dirty_carpet, ceiling_interior, yellow_plaster,
+  decrepit_wallpaper, concrete_wall_003, old_linoleum_flooring_01, linoleum_brown.
+  HDRI lighting: debris_basement_corridor, large_corridor.
+  Props: office desk, arm chair, school chair, school desk, drawer cabinet,
+  steel shelving, trash can, fluorescent lights, industrial lamp, pipes,
+  cardboard box, wooden crate, tool chest, fire alarm, wet floor sign,
+  wall clock, generator, ladder, security camera, painted wooden chair.
+  Full list and re-encode settings: assets/originals/LICENSES.md

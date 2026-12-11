@@ -124,6 +124,9 @@ export class World {
         mat.map = t.map;
         mat.normalMap = t.normal;
         mat.roughnessMap = t.rough;
+        // the real scans carry a lot of bump; at 512 the normal map turns into
+        // sandpaper on a wall that fills the screen, so keep it gentle
+        mat.normalScale.set(0.45, 0.45);
       }
       return mat;
     };

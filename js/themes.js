@@ -28,7 +28,7 @@ export const THEME_PACKS = [
     name: { en: 'Yellow Offices', ar: 'المكاتب الصفرا' },
     cycle: 1,
     visuals: {
-      wall: { tex: 'wallpaper', color: 0xd8bd63 },
+      wall: { tex: 'yellow', color: 0xd8c86a },
       floor: { tex: 'carpet', color: 0xd9b878 },
       ceiling: { tex: 'ceiling', color: 0xd9d2b4 },
       fog: { color: 0x9a8742, density: 0.05 },
@@ -55,7 +55,7 @@ export const THEME_PACKS = [
     cycle: 2,
     visuals: {
       wall: { tex: 'tiles', color: 0x9fd6d6 },
-      floor: { tex: 'tiles', color: 0x6fb0c0 },
+      floor: { tex: 'linoleum', color: 0x7fb6bd },
       ceiling: { tex: 'concrete', color: 0xbccfd2 },
       fog: { color: 0x1c4a52, density: 0.07 },
       ambient: { color: 0x2f6a70, intensity: 1.9 },
@@ -81,7 +81,7 @@ export const THEME_PACKS = [
     cycle: 3,
     visuals: {
       wall: { tex: 'concrete', color: 0x4a4a50 },
-      floor: { tex: 'asphalt', color: 0x2c2c30 },
+      floor: { tex: 'linoleum_brown', color: 0x3a3630 },
       ceiling: { tex: 'metal', color: 0x3a3a40 },
       fog: { color: 0x09090b, density: 0.082 },
       ambient: { color: 0x1d1d24, intensity: 1.15 },

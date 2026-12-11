@@ -21,7 +21,7 @@ import { createDistortionEffect } from './distortion.js';
 import { createAudio3D } from './audio3d.js';
 
 const $ = (id) => document.getElementById(id);
-const TEXTURE_SETS = ['wallpaper', 'carpet', 'ceiling', 'concrete', 'tiles', 'metal', 'asphalt', 'water'];
+const TEXTURE_SETS = ['wallpaper', 'yellow', 'carpet', 'ceiling', 'concrete', 'tiles', 'linoleum', 'linoleum_brown', 'metal', 'water'];
 
 let renderer, scene, camera, world, player, audio, game, clock;
 let composer = null, distortion = null, spatial = null;
